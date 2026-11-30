@@ -256,6 +256,11 @@
       <div class="row" style="margin-top:.5em">
         <button class="secondary grow" id="home-goto-weakdrill">🎯 弱点ドリル</button>
       </div>
+      <!-- v2.14 柱A: レポート形式の模擬試験と漢字ドリルへの入り口 -->
+      <div class="row" style="margin-top:.5em">
+        <button class="secondary grow" id="home-goto-reportexam-v214">📝 レポート形式の模擬試験</button>
+        <button class="secondary grow" id="home-goto-kanji-v214">🖌️ 漢字ドリル</button>
+      </div>
       <p class="muted" id="home-memory-due"></p>
     </div>
   </section>
@@ -267,6 +272,8 @@
       <p class="muted">学校のレポートの問題ごとに、「何を聞かれているか」「答えのポイント」「教科書のどこか」をまとめたよ。科目を選んでね。</p>
       <div id="rg-subjects"></div>
       <div id="rg-detail"></div>
+      <!-- v2.14 柱B: 選んだレポートの範囲の要点（レポート単位） -->
+      <div id="rg-report-yoten-v214bc"></div>
       <div class="row" style="margin-top:.8em">
         <button class="secondary grow" id="rg-back-home">ホームへ戻る</button>
       </div>
@@ -279,6 +286,8 @@
       <h2>✏️ レポートの問題を解く</h2>
       <p class="muted">学校のレポートの実物の問題だよ。レポートを選んでね。</p>
       <div id="rq-list"></div>
+      <!-- v2.14 柱A: レポートを起点に模擬試験へ進む入り口 -->
+      <button class="secondary" id="rq-goto-reportexam-v214" style="width:100%;margin:.4em 0">📝 このレポートの形式で模擬試験をする</button>
       <div id="rq-body"></div>
       <p class="message" id="rq-message"></p>
       <div class="row" style="margin-top:.8em">
@@ -297,6 +306,11 @@
 
   <!-- 学習計画（v2.0: PC版 v0.9.16） -->
   <section id="view-studyplan" hidden>
+    <!-- v2.14 柱C拡張: 「決めた計画」を一番上に置く -->
+    <div class="panel">
+      <h2>📌 決めた計画</h2>
+      <div id="studyplan-decided-v214bc"><p class="muted">読み込み中…</p></div>
+    </div>
     <div class="panel">
       <h2>🗓️ 学習計画</h2>
       <div id="studyplan-body"><p class="muted">読み込み中…</p></div>
@@ -438,6 +452,10 @@
         <button class="secondary grow" id="drill-mix-start">科目内テーマミックス（10問）</button>
       </div>
       <p class="muted">形式ドリルは、選んだ形式の問題を選んだ問題数だけ出すよ（レポート形式は、選んだ科目のレポート問題から出ます）。テーマミックスは、上の科目の中のテーマを混ぜて10問出すよ。</p>
+      <!-- v2.14 柱A: 漢字ドリルへの入り口 -->
+      <h3>🖌️ 漢字ドリル</h3>
+      <p class="muted">レポートに出た漢字の読みを練習するドリルだよ（仕上げモードもあるよ）。</p>
+      <button class="secondary" id="themes-goto-kanji-v214" style="width:100%">漢字ドリルへ</button>
     </div>
   </section>
 
@@ -612,10 +630,26 @@
       <p class="muted">画像をタップすると大きく見られるよ。</p>
       <img class="yoten" id="yt-img" alt="要点まとめ画像">
     </div>
+    <!-- v2.14 柱B: レポート単位で要点を見る -->
+    <div class="panel">
+      <h2>📝 レポートから要点を見る</h2>
+      <p class="muted">レポートを選ぶと、そのレポートの範囲のテーマの要点をまとめて見られるよ。要点の言葉が混同ペアに入っているときは、ボタンからペアを開けるよ。</p>
+      <label for="yt-report-subject-v214bc">科目</label>
+      <select id="yt-report-subject-v214bc"></select>
+      <label for="yt-report-no-v214bc">レポート</label>
+      <select id="yt-report-no-v214bc"></select>
+      <button class="primary" id="yt-report-show-v214bc" style="width:100%;margin-top:.5em">このレポートの要点を見る</button>
+      <div id="yt-report-body-v214bc" style="margin-top:.6em"></div>
+    </div>
   </section>
 
   <!-- 記録・統計 -->
   <section id="view-stats" hidden>
+    <!-- v2.14 柱B: レポート中心の記録を先頭に置く -->
+    <div class="panel">
+      <h2>📝 レポートの記録</h2>
+      <div id="stats-reports-v214bc"></div>
+    </div>
     <div class="panel">
       <h2>記録・統計</h2>
       <div id="stats-summary"></div>
@@ -626,8 +660,10 @@
     </div>
     <div class="panel">
       <h2>学習時間</h2>
+      <!-- v2.14 柱B: スマホでは解いた問題数を中心に出し、時間はPCタイマー由来と明記する -->
+      <div id="stats-solved-v214bc"></div>
       <div id="stats-time"></div>
-      <p class="muted">学習時間は、パソコン版の集中タイマーで記録したものだよ。</p>
+      <p class="muted">学習時間は、パソコン版の集中タイマーで測った分だけだよ。スマホだけで勉強していると0分になるけれど、勉強していないわけじゃないよ（スマホで解いた問題は、上の問題数で数えているよ）。</p>
     </div>
     <!-- v2.6（第2弾-6）: 勉強した時間帯のグラフ -->
     <div class="panel">
@@ -722,6 +758,109 @@
       <button class="primary" id="exam-result-home" style="width:100%">ホームへ戻る</button>
     </div>
   </section>
+
+  <!-- ===== v2.14 柱A ここから：レポート形式の模擬試験＋漢字ドリル ===== -->
+  <!-- レポート形式の模擬試験：設定・履歴・科目別弱点（PC版 v0.9.16 /api/report-exam 相当） -->
+  <section id="view-reportexam" hidden>
+    <div class="panel">
+      <h2>📝 レポート形式の模擬試験</h2>
+      <p class="muted">学校のレポート1つ分を、レポートと同じ形式・配点でまとめて解くよ。配点は記述10点、それ以外5点で、最後に100点満点に換算するよ。記述は模範解答を見て自分で○×を付けるよ。答え合わせは最後まで出ないよ。</p>
+      <label for="rexam-subject-v214">科目</label>
+      <select id="rexam-subject-v214"></select>
+      <label for="rexam-report-v214">レポート</label>
+      <select id="rexam-report-v214"></select>
+      <p class="muted" id="rexam-set-info-v214"></p>
+      <button class="primary" id="rexam-start-v214" style="width:100%;margin-top:.4em">模擬試験を始める</button>
+      <p class="bad" id="rexam-message-v214"></p>
+      <div class="row" style="margin-top:.6em">
+        <button class="secondary grow" id="rexam-back-home-v214">🏠 ホームへ</button>
+        <button class="secondary grow" id="rexam-goto-studyplan-v214">🗓️ 学習計画へ</button>
+      </div>
+    </div>
+    <div class="panel">
+      <h2>レポート形式の模擬試験の履歴</h2>
+      <div id="rexam-history-v214"></div>
+      <h3>科目ごとの弱点（レポート形式）</h3>
+      <p class="muted">終わったレポート形式の模擬試験から、科目ごとの平均点と、得点率が低い形式をまとめたよ。</p>
+      <div id="rexam-weakness-v214"></div>
+    </div>
+  </section>
+
+  <!-- レポート形式の模擬試験：実施 -->
+  <section id="view-reportexamrun" hidden>
+    <div class="panel">
+      <p class="muted"><span id="rexam-progress-v214"></span>　<span id="rexam-run-title-v214"></span></p>
+      <p class="muted">答え合わせは最後まで出ません。記述は、思ったことをそのまま書いてね（模範解答との照合は採点のあとだよ）。</p>
+      <p class="muted" id="rexam-heading-v214"></p>
+      <div class="qtext" id="rexam-question-v214"></div>
+      <div id="rexam-choices-v214"></div>
+      <div id="rexam-fillin-v214" hidden></div>
+      <div id="rexam-essay-v214" hidden>
+        <label for="rexam-essay-input-v214">答えを書いてね</label>
+        <textarea id="rexam-essay-input-v214" rows="5"></textarea>
+        <p class="muted" id="rexam-essay-hint-v214"></p>
+      </div>
+      <div class="exam-nav" id="rexam-nav-v214"></div>
+      <div class="row">
+        <button class="secondary grow" id="rexam-prev-v214">← 前の問題</button>
+        <button class="secondary grow" id="rexam-next-v214">次の問題 →</button>
+      </div>
+      <div class="row" style="margin-top:.6em">
+        <button class="primary grow" id="rexam-submit-v214">採点する（終了）</button>
+        <button class="secondary" id="rexam-abort-v214">中断する</button>
+      </div>
+      <p class="muted" id="rexam-run-message-v214"></p>
+    </div>
+  </section>
+
+  <!-- レポート形式の模擬試験：結果（記述の自己照合→確定） -->
+  <section id="view-reportexamresult" hidden>
+    <div class="panel">
+      <h2>レポート形式の模擬試験の結果</h2>
+      <p id="rexam-result-summary-v214"></p>
+      <div id="rexam-result-breakdown-v214"></div>
+    </div>
+    <div class="panel" id="rexam-selfcheck-panel-v214" hidden>
+      <h2>記述の自己照合</h2>
+      <p class="muted">模範解答と観点を見て、自分の答えが要点を押さえていたら「○（書けた）」、そうでなければ「×（まだ）」を付けてね。</p>
+      <div id="rexam-selfcheck-v214"></div>
+      <button class="primary" id="rexam-finalize-v214" style="width:100%;margin-top:.6em">自己照合を終えて、結果を確定する</button>
+      <p class="bad" id="rexam-finalize-msg-v214"></p>
+    </div>
+    <div class="panel">
+      <h2>問題ごとの振り返り</h2>
+      <div id="rexam-result-items-v214"></div>
+      <button class="primary" id="rexam-result-back-v214" style="width:100%">レポート形式の模擬試験へ戻る</button>
+    </div>
+  </section>
+
+  <!-- 漢字ドリル（PC版 v0.9.4 /api/kanji 相当＋v0.9.16 仕上げモード） -->
+  <section id="view-kanji" hidden>
+    <div class="panel">
+      <h2>🖌️ 漢字ドリル（漢字の読み）</h2>
+      <p class="muted">レポートに出た漢字の読みを、平仮名で答えるドリルだよ。</p>
+      <div id="kanji-status-v214"></div>
+      <label for="kanji-subject-v214">科目</label>
+      <select id="kanji-subject-v214">
+        <option value="">全部の科目</option>
+        <option value="文学国語">文学国語</option>
+        <option value="論理国語">論理国語</option>
+      </select>
+      <label for="kanji-mode-v214">出し方</label>
+      <select id="kanji-mode-v214">
+        <option value="">ふつう（まだ正解していない語句を優先）</option>
+        <option value="finish">仕上げモード（間違えた漢字だけ）</option>
+      </select>
+      <p class="muted" id="kanji-finish-note-v214"></p>
+      <button class="primary" id="kanji-start-v214" style="width:100%">漢字ドリルを始める</button>
+      <p class="bad" id="kanji-message-v214"></p>
+      <div id="kanji-body-v214" style="margin-top:.8em"></div>
+      <div class="row" style="margin-top:.8em">
+        <button class="secondary grow" id="kanji-back-home-v214">🏠 ホームへ</button>
+      </div>
+    </div>
+  </section>
+  <!-- ===== v2.14 柱A ここまで：画面の追加 ===== -->
 
   <!-- 学習プラン（閲覧のみ） -->
   <section id="view-plan" hidden>
@@ -838,13 +977,27 @@
 <script src="data/pairs.js"></script>
 <script src="data/report_guides.js"></script>
   <script src="data/report_questions.js"></script>
+<!-- v2.14 柱B/C: レポート→テーマ対応表（tools/extract_data.py が生成） -->
+<script src="data/report_topics.js"></script>
+<!-- v2.14 柱A: 漢字ドリル用データ（tools/extract_data.py が生成） -->
+<script src="data/kanji_drill.js"></script>
 <script src="data/yoten_cards.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script>
 "use strict";
 /* ============================================================
-   学習サポートAI（スマホ版）v2.13（「次のレポート」の指定＋ガイドの新しい形式の表示）
+   学習サポートAI（スマホ版）v2.14（レポート形式の模擬試験＋漢字ドリル＋記録のレポート中心化＋決めた計画）
+   v2.14 柱A: レポート形式の模擬試験（レポートと同じ形式・配点で100点換算、
+   記述は自己照合）と漢字ドリル（255件・仕上げモード）を追加した。
+   v2.14 柱B/C: 記録・統計の先頭にレポート中心のセクション（レポート理解
+   ◯/62・状態一覧・レポート問題の成績・暗記チェック状況）を追加し、学習時間は
+   解いた問題数中心の表示にした（時間はPCタイマー由来と明記）。レポート→テーマ
+   対応表（data/report_topics.js）でレポート単位に要点を束ねて表示し、
+   exam_note の併記と混同ペアへの導線を付けた。「次のレポート」は
+   手動指定→スケジュール順（user_settings.schedule_order、未保存なら初期値
+   9件）→従来の自動選択の順で決める。学習計画の一番上に「決めた計画」を置き、
+   既存の自動計算は「自動の目安」として後段に残した。
    v2.13: 「次のレポート」を指定できるようにした（user_settings.next_report_key＝
    "科目|レポート番号"。ステップカードで最優先表示、指定中は 📌 表示と
    「指定を外す」ボタン、レポート一覧の各行から付け外し。指定先が完了したら
@@ -1543,6 +1696,8 @@ function renderYotenCardInto(el, subject, topic) {
     "<div class='yc-title'>📌 " + esc(topic) + " の要点</div>" +
     "<ol>" + card.points.map((p, i) =>
       "<li><strong>" + esc(p.word) + "</strong>：" + esc(p.text) +
+      // v2.14 柱B: exam_note があれば「試験では：…」を併記する（表示側のみ対応）
+      (p.exam_note ? "<br><span class='muted'>試験では：" + esc(p.exam_note) + "</span>" : "") +
       (p.diagram ? "<span class='yc-diagram' data-diagram-idx='" + i + "'></span>" : "") + "</li>").join("") + "</ol>";
   // v1.8: ポイントごとの図解（あれば各ポイントの下に差し込む）
   card.points.forEach((p, i) => {
@@ -5181,6 +5336,1159 @@ renderReportGuideDetail = function (g) {
     renderNextReportCardV211();
   });
   detail.appendChild(b);
+};
+</script>
+
+<script>
+"use strict";
+/* ============================================================
+   v2.14 柱A：レポート形式の模擬試験＋漢字ドリル
+   （バージョン表記は最終工程で一括して上げるため、ここでは上げない）
+
+   【A-1 レポート形式の模擬試験】PC版 v0.9.16 の
+   /api/report-exam/start・submit・finalize・history と
+   /api/report-exam/weakness（第3弾-1）の流れをスマホ版に写したもの。
+   - セット全問をそのまま出す。配点は PC版 REPORT_EXAM_POINTS と同じ
+     （記述 essay=10点、それ以外=5点）。
+   - submit 相当：記述以外を自動採点して attempts に記録する。
+   - finalize 相当：記述は模範解答・観点を見て自己照合（○×）し、
+     その結果を attempts に記録してから score100 を確定する。
+   - 出題・採点の正解解決は v2.12 の rqPrepare をそのまま使う
+     （choice の correct_index 形式／answer_text 形式の両対応）。
+
+   【記録方式の選択と理由】
+   PC版の report_exams テーブルは同期対象ではない（PCローカル）ため、
+   スマホでは既存の同期済みテーブル exam_sessions / exam_questions に
+   乗せる。PC側の同期取り込み（_apply_remote_row）は行をテーブル列で
+   絞るので、標準列だけを使えば PC版の模擬試験履歴にそのまま入る。
+   レポート形式であることの識別子は、exam_questions の concept 列に
+   "report-exam:{科目}:{レポート番号}"（PC版 report-exam/start が
+   questions.concept に付ける値と同一形式）を全問に入れる。あわせて
+   exam_sessions.subject には科目、attempts には exam_session_id と
+   topic="レポート{番号}"（PC版と同じ）が付くので、PC版・スマホ版の
+   科目別弱点（attempts の exam_session_id 集計）にもそのまま載る。
+   100点換算の score100 等、PC版 exam_sessions に無い項目はセッション行の
+   追加フィールド（score100 / score_raw / total_raw / report_no /
+   report_breakdown）として同じ行に持つ。PC側は未知フィールドを
+   取り込み時に落とすだけで壊れず、スマホ側は再読み込み後も
+   履歴・弱点表示に使える。
+
+   【A-2 漢字ドリル】PC版 v0.9.4 /api/kanji/status・/api/kanji/question と
+   v0.9.16 仕上げモードを写したもの。
+   - 問題文は PC版 _kanji_question_text と同じ：
+     「{phrase}」の「{target}」の読みを平仮名で答えなさい。
+   - 科目は PC版 _kanji_subject と同じ：item.subject があればそれ、
+     無ければ文学国語（データ上、全255件で source の科目名と一致する）。
+   - 出題優先順位は PC版と同じ：正解済みでない語句を優先し、
+     仕上げモードでは「最後の回答が不正解」の語句だけから出す。
+   - 記録は既存の recordAnswer に合わせ、attempts の
+     subject=語句の科目／topic="漢字の読み"／format="fillin" で残す
+     （PC版が /api/answer で記録する形と同一）。
+   ============================================================ */
+["reportexam", "reportexamrun", "reportexamresult", "kanji"].forEach((v) => {
+  if (!VIEWS.includes(v)) VIEWS.push(v);
+});
+
+/* ================= A-1: レポート形式の模擬試験 ================= */
+const REXAM_POINTS_V214 = { choice: 5, fillin: 5, correction: 5, extract: 5, essay: 10 };
+const REXAM_FORMAT_LABELS_V214 = { choice: "選択", fillin: "穴埋め", correction: "誤文訂正", extract: "抜き出し", essay: "記述", truefalse: "○×" };
+function rexamConceptV214(subject, reportNo) { return "report-exam:" + subject + ":" + reportNo; }
+function rexamSetsV214() { return (window.SSAI_REPORT_QUESTIONS || []).filter((st) => (st.questions || []).length); }
+function isReportExamSessionV214(row) {
+  if (!row) return false;
+  if (row.report_no != null && row.score100 != null) return true;
+  const qs = DB.examQuestions.get(row.id) || [];
+  return qs.some((e) => String(e.row.concept || "").indexOf("report-exam:") === 0);
+}
+function rexamSessionReportNoV214(row) {
+  if (row.report_no != null) return Number(row.report_no);
+  const qs = DB.examQuestions.get(row.id) || [];
+  for (const e of qs) {
+    const m = String(e.row.concept || "").match(/^report-exam:(.+):(\d+)$/);
+    if (m) return Number(m[2]);
+  }
+  return null;
+}
+
+/* セット1件分を出題形に変換する。採点の正解解決は rqPrepare（v2.12）に任せ、
+   レポート形式としての情報（元の形式・配点・見出し・模範解答など）を足す。 */
+function rexamPrepareV214(set, rawQ) {
+  const prepared = rqPrepare({ set: set, q: rawQ });
+  const rawFmt = rawQ.format || "choice";
+  prepared.raw_format = rawFmt;
+  prepared.points = REXAM_POINTS_V214[rawFmt] != null ? REXAM_POINTS_V214[rawFmt] : 5;
+  prepared.heading = rawQ.heading || "";
+  prepared.concept = rexamConceptV214(set.subject, set.report_no);
+  if (rawFmt === "essay") {
+    // PC版 start と同じ：記述の answer_text は模範解答、explanation は観点
+    prepared.answer_text = rawQ.model_answer || rawQ.answer_text || "";
+    prepared.explanation = rawQ.points || rawQ.explanation || "";
+    prepared.min_chars = Number(rawQ.min_chars || 0) || 0;
+    prepared.ending = rawQ.ending || "";
+  }
+  const parts = rawQ.answer_parts && rawQ.answer_parts.length ? rawQ.answer_parts : null;
+  prepared.answer_parts = parts;
+  prepared.part_count = parts ? parts.length : 1;
+  return prepared;
+}
+
+let rexamRunV214 = null; // {id, subject, reportNo, title, items, answers, current, submitted, essayMarks, finalizeResult}
+
+function renderRexamSetupV214() {
+  const subjSel = $("rexam-subject-v214");
+  const repSel = $("rexam-report-v214");
+  if (!subjSel || !repSel) return;
+  const sets = rexamSetsV214();
+  const subjects = [];
+  sets.forEach((st) => { if (!subjects.includes(st.subject)) subjects.push(st.subject); });
+  const curSubject = subjSel.value && subjects.includes(subjSel.value) ? subjSel.value : (subjects[0] || "");
+  subjSel.innerHTML = "";
+  subjects.forEach((s) => {
+    const o = document.createElement("option");
+    o.value = s; o.textContent = s;
+    subjSel.appendChild(o);
+  });
+  subjSel.value = curSubject;
+  const reps = sets.filter((st) => st.subject === curSubject)
+    .sort((a, b) => Number(a.report_no) - Number(b.report_no));
+  repSel.innerHTML = "";
+  reps.forEach((st) => {
+    const o = document.createElement("option");
+    o.value = String(st.report_no);
+    o.textContent = "レポート" + st.report_no + "（全" + (st.questions || []).length + "問）";
+    repSel.appendChild(o);
+  });
+  const info = $("rexam-set-info-v214");
+  const st = reps.find((x) => String(x.report_no) === repSel.value) || reps[0];
+  if (info) {
+    if (st) {
+      const totalRaw = (st.questions || []).reduce((a, q) =>
+        a + (REXAM_POINTS_V214[q.format || "choice"] != null ? REXAM_POINTS_V214[q.format || "choice"] : 5), 0);
+      const nEssay = (st.questions || []).filter((q) => q.format === "essay").length;
+      info.textContent = (st.title || "") + "：全" + (st.questions || []).length + "問・" + totalRaw +
+        "点満点（100点換算するよ）" + (nEssay ? "・記述 " + nEssay + "問は自己照合だよ" : "") +
+        (st.note ? "\n" + st.note : "");
+      info.style.whiteSpace = "pre-wrap";
+    } else info.textContent = "この科目のレポート問題セットはまだないよ。";
+  }
+  const startBtn = $("rexam-start-v214");
+  if (startBtn) startBtn.disabled = !st;
+}
+
+async function rexamSaveStartV214(examId, set, items) {
+  let ok = true;
+  const sessionRow = {
+    id: examId, user_id: 0, subject: set.subject, total: items.length,
+    time_limit_min: 0, correct_count: null, created_at: nowSec(), finished_at: null,
+    report_no: Number(set.report_no), score100: null, score_raw: null, total_raw: null,
+    report_breakdown: null
+  };
+  ok = (await saveRow("exam_sessions", examId, sessionRow)) && ok;
+  for (let idx = 0; idx < items.length; idx++) {
+    const q = items[idx];
+    const row = {
+      exam_id: examId, idx: idx, stock_id: "",
+      subject: q.subject, topic: q.topic, format: q.format,
+      difficulty: q.difficulty, question: q.question,
+      choices: JSON.stringify(q.choices), correct_index: q.correct,
+      answer_text: q.answer_text || "", explanation: q.explanation || "",
+      concept: q.concept || ""
+    };
+    ok = (await saveRow("exam_questions", examId + "__" + idx, row)) && ok;
+  }
+  return ok;
+}
+
+async function startReportExamV214() {
+  const subject = $("rexam-subject-v214").value;
+  const reportNo = Number($("rexam-report-v214").value);
+  $("rexam-message-v214").textContent = "";
+  const set = rexamSetsV214().find((st) => st.subject === subject && Number(st.report_no) === reportNo);
+  if (!set) { $("rexam-message-v214").textContent = "そのレポートの問題セットはまだありません"; return; }
+  const items = (set.questions || []).map((q) => rexamPrepareV214(set, q));
+  if (!items.length) { $("rexam-message-v214").textContent = "出せる問題がありません"; return; }
+  const examId = newExamId();
+  rexamRunV214 = {
+    id: examId, subject: subject, reportNo: reportNo,
+    title: set.title || (subject + " レポート" + reportNo),
+    items: items,
+    answers: items.map(() => ({ selected_index: -1, answer_text: "", parts: [] })),
+    current: 0, submitted: false, essayMarks: {}, finalizeResult: null, submitItems: []
+  };
+  const saved = await rexamSaveStartV214(examId, set, items);
+  if (!saved) toast("通信できなかったので、模擬試験の記録はこの端末に控えたよ。つながったら自動で送るね。");
+  showView("reportexamrun");
+  renderRexamRunItemV214();
+}
+
+function rexamCollectAnswerV214() {
+  if (!rexamRunV214) return;
+  const i = rexamRunV214.current;
+  const q = rexamRunV214.items[i];
+  const ans = rexamRunV214.answers[i];
+  if (q.format === "essay") {
+    ans.answer_text = $("rexam-essay-input-v214").value;
+  } else if (q.format !== "choice") {
+    const inputs = $("rexam-fillin-v214").querySelectorAll("input");
+    ans.parts = [...inputs].map((inp) => inp.value.trim());
+    ans.answer_text = ans.parts.join("／");
+  }
+}
+function renderRexamRunItemV214() {
+  if (!rexamRunV214) return;
+  const q = rexamRunV214.items[rexamRunV214.current];
+  const ans = rexamRunV214.answers[rexamRunV214.current];
+  $("rexam-progress-v214").textContent = (rexamRunV214.current + 1) + " / " + rexamRunV214.items.length +
+    " 問（" + q.points + "点）";
+  $("rexam-run-title-v214").textContent = rexamRunV214.title;
+  $("rexam-heading-v214").textContent = q.heading || "";
+  $("rexam-question-v214").textContent = q.question;
+  $("rexam-run-message-v214").textContent = "";
+  const box = $("rexam-choices-v214");
+  box.innerHTML = "";
+  const fillBox = $("rexam-fillin-v214");
+  fillBox.innerHTML = "";
+  fillBox.hidden = true;
+  $("rexam-essay-v214").hidden = true;
+  if (q.format === "choice") {
+    q.choices.forEach((c, i) => {
+      const b = document.createElement("button");
+      b.className = "choice" + (ans.selected_index === i ? " selected" : "");
+      b.textContent = c;
+      b.addEventListener("click", () => {
+        rexamRunV214.answers[rexamRunV214.current].selected_index = i;
+        [...box.children].forEach((x, j) => x.classList.toggle("selected", j === i));
+        renderRexamNavV214();
+      });
+      box.appendChild(b);
+    });
+  } else if (q.format === "essay") {
+    $("rexam-essay-v214").hidden = false;
+    $("rexam-essay-input-v214").value = ans.answer_text || "";
+    $("rexam-essay-hint-v214").textContent =
+      (q.min_chars ? q.min_chars + "字以上で書いてね。" : "") +
+      (q.ending ? "文末は「" + q.ending + "」にしてね。" : "");
+  } else {
+    fillBox.hidden = false;
+    const n = q.part_count || 1;
+    for (let pi = 0; pi < n; pi++) {
+      const inp = document.createElement("input");
+      inp.type = "text";
+      inp.setAttribute("autocomplete", "off");
+      inp.placeholder = n > 1 ? "答え（" + (pi + 1) + "つ目）" : "答えを入力してね";
+      inp.value = (ans.parts && ans.parts[pi]) || (pi === 0 && n === 1 ? (ans.answer_text || "") : "");
+      inp.addEventListener("input", () => rexamCollectAnswerV214());
+      fillBox.appendChild(inp);
+    }
+  }
+  $("rexam-prev-v214").disabled = rexamRunV214.current === 0;
+  $("rexam-next-v214").disabled = rexamRunV214.current === rexamRunV214.items.length - 1;
+  renderRexamNavV214();
+}
+function renderRexamNavV214() {
+  const nav = $("rexam-nav-v214");
+  nav.innerHTML = "";
+  if (!rexamRunV214) return;
+  rexamRunV214.items.forEach((q, i) => {
+    const a = rexamRunV214.answers[i];
+    const answered = q.format === "choice" ? a.selected_index >= 0 : !!(a.answer_text && a.answer_text.trim());
+    const b = document.createElement("button");
+    b.className = (i === rexamRunV214.current ? "current" : "") + (answered ? " answered" : "");
+    b.textContent = String(i + 1);
+    b.addEventListener("click", () => {
+      rexamCollectAnswerV214();
+      rexamRunV214.current = i;
+      renderRexamRunItemV214();
+    });
+    nav.appendChild(b);
+  });
+}
+
+/* PC版 submit 相当：記述以外を採点して attempts に記録する */
+async function submitReportExamV214() {
+  if (!rexamRunV214 || rexamRunV214.submitted) return;
+  rexamCollectAnswerV214();
+  rexamRunV214.submitted = true;
+  $("rexam-run-message-v214").textContent = "採点しているよ…";
+  let ok = true;
+  let earned = 0;
+  const totalRaw = rexamRunV214.items.reduce((a, q) => a + q.points, 0);
+  const submitItems = [];
+  const essays = [];
+  for (let i = 0; i < rexamRunV214.items.length; i++) {
+    const q = rexamRunV214.items[i];
+    const ans = rexamRunV214.answers[i];
+    if (q.format === "essay") {
+      essays.push({ idx: i, q: q, my_answer: ans.answer_text || "" });
+      submitItems.push({ idx: i, format: "essay", is_correct: null, points: q.points, earned: null });
+      continue;
+    }
+    let isCorrect;
+    if (q.format === "choice") {
+      isCorrect = ans.selected_index === q.correct;
+    } else {
+      isCorrect = !!(ans.answer_text || "").trim() &&
+        normalizeText(ans.answer_text) === normalizeText(q.answer_text);
+    }
+    const got = isCorrect ? q.points : 0;
+    earned += got;
+    submitItems.push({ idx: i, format: q.raw_format, is_correct: isCorrect, points: q.points, earned: got });
+    const selText = q.format === "choice" ? "" : (ans.answer_text || "");
+    ok = (await recordAnswer(q, ans.selected_index, selText, isCorrect, null, rexamRunV214.id)) && ok;
+  }
+  rexamRunV214.submitItems = submitItems;
+  rexamRunV214.essays = essays;
+  rexamRunV214.earnedNonEssay = earned;
+  rexamRunV214.totalRaw = totalRaw;
+  rexamRunV214.savedOk = ok;
+  showView("reportexamresult");
+  renderRexamResultV214(false);
+  if (!essays.length) await finalizeReportExamV214();
+}
+
+function rexamBreakdownV214(finalized) {
+  const stats = {};
+  const add = (fmt, points, earned, correct) => {
+    const st = stats[fmt] || (stats[fmt] = { count: 0, correct: 0, raw: 0, earned: 0 });
+    st.count += 1; st.raw += points;
+    if (earned != null) st.earned += earned;
+    if (correct) st.correct += 1;
+  };
+  (rexamRunV214.submitItems || []).forEach((it) => {
+    if (it.format === "essay") {
+      if (finalized) {
+        const okMark = !!rexamRunV214.essayMarks[it.idx];
+        add("essay", it.points, okMark ? it.points : 0, okMark);
+      } else add("essay", it.points, null, false);
+    } else add(it.format, it.points, it.earned, it.is_correct);
+  });
+  return stats;
+}
+function rexamBreakdownHtmlV214(stats) {
+  let html = "<table class='stats'><tr><th>形式</th><th>問題数</th><th>正解</th><th>得点</th></tr>";
+  Object.keys(stats).forEach((fmt) => {
+    const st = stats[fmt];
+    html += "<tr><td>" + esc(REXAM_FORMAT_LABELS_V214[fmt] || fmt) + "</td><td>" + st.count +
+      "問</td><td>" + st.correct + "問</td><td>" + st.earned + " / " + st.raw + "点</td></tr>";
+  });
+  return html + "</table>";
+}
+function renderRexamResultV214(finalized) {
+  if (!rexamRunV214) return;
+  const sumEl = $("rexam-result-summary-v214");
+  const fin = rexamRunV214.finalizeResult;
+  if (finalized && fin) {
+    sumEl.innerHTML = "<span class='big'>" + fin.score100 + "点</span>（100点満点換算）　" +
+      fin.score_raw + " / " + fin.total_raw + "点" +
+      (rexamRunV214.savedOk === false ? "<br><span class='muted'>通信できなかったので、記録はこの端末に控えたよ。つながったら自動で送るね。</span>" : "");
+  } else {
+    sumEl.innerHTML = "記述以外の採点が終わったよ：<strong>" + rexamRunV214.earnedNonEssay +
+      "点</strong>（記述を除く）。記述の自己照合をすると、100点満点の結果が確定するよ。";
+  }
+  $("rexam-result-breakdown-v214").innerHTML = rexamBreakdownHtmlV214(rexamBreakdownV214(finalized));
+  // 記述の自己照合パネル
+  const panel = $("rexam-selfcheck-panel-v214");
+  const hasEssay = (rexamRunV214.essays || []).length > 0;
+  panel.hidden = !hasEssay || finalized;
+  if (hasEssay && !finalized) {
+    const box = $("rexam-selfcheck-v214");
+    box.innerHTML = "";
+    rexamRunV214.essays.forEach((e) => {
+      const div = document.createElement("div");
+      div.className = "card-term";
+      div.innerHTML = "<div class='term' style='font-size:1em'>" + (e.idx + 1) + ". " + esc(e.q.question) +
+        "（" + e.q.points + "点）</div>" +
+        "<div class='meaning'>あなたの答え：" + esc(e.my_answer || "（無回答）") + "</div>" +
+        "<div class='meaning'>模範解答：<strong>" + esc(e.q.answer_text || "") + "</strong></div>" +
+        (e.q.explanation ? "<div class='muted'>観点：" + esc(e.q.explanation) + "</div>" : "");
+      const row = document.createElement("div");
+      row.className = "row";
+      row.style.marginTop = ".5em";
+      const okB = document.createElement("button");
+      okB.className = "secondary grow"; okB.textContent = "○ 書けた";
+      const ngB = document.createElement("button");
+      ngB.className = "secondary grow"; ngB.textContent = "× まだ";
+      const paint = () => {
+        const mark = rexamRunV214.essayMarks[e.idx];
+        okB.className = "grow " + (mark === true ? "primary" : "secondary");
+        ngB.className = "grow " + (mark === false ? "primary" : "secondary");
+      };
+      okB.addEventListener("click", () => { rexamRunV214.essayMarks[e.idx] = true; paint(); });
+      ngB.addEventListener("click", () => { rexamRunV214.essayMarks[e.idx] = false; paint(); });
+      row.appendChild(okB); row.appendChild(ngB);
+      div.appendChild(row);
+      box.appendChild(div);
+    });
+  }
+  // 問題ごとの振り返り（記述は確定後に正誤が出る）
+  const itemsEl = $("rexam-result-items-v214");
+  itemsEl.innerHTML = "";
+  rexamRunV214.items.forEach((q, i) => {
+    const it = (rexamRunV214.submitItems || [])[i] || {};
+    const ans = rexamRunV214.answers[i];
+    const div = document.createElement("div");
+    div.className = "card-term";
+    let mark;
+    if (q.format === "essay") {
+      mark = finalized
+        ? (rexamRunV214.essayMarks[i] ? "<span class='ok'>⭕ 自己照合 ○</span>" : "<span class='bad'>❌ 自己照合 ×</span>")
+        : "<span class='muted'>記述（自己照合待ち）</span>";
+    } else {
+      mark = it.is_correct ? "<span class='ok'>⭕ 正解</span>" : "<span class='bad'>❌ 不正解</span>";
+    }
+    const correctText = q.format === "choice" ? (q.choices[q.correct] || "") : (q.answer_text || "");
+    const yourText = q.format === "choice"
+      ? (ans.selected_index >= 0 ? (q.choices[ans.selected_index] || "") : "（無回答）")
+      : (ans.answer_text || "（無回答）");
+    div.innerHTML = "<span class='badge'>" + esc(q.subject) + "｜" + esc(q.topic) + "｜" +
+      esc(REXAM_FORMAT_LABELS_V214[q.raw_format] || q.raw_format) + " " + q.points + "点</span> " + mark +
+      "<div class='term' style='font-size:1em'>" + (i + 1) + ". " + esc(q.question) + "</div>" +
+      "<div class='meaning'>あなたの答え：" + esc(yourText) + "<br>正解・模範解答：<strong>" +
+      esc(correctText) + "</strong></div>" +
+      (q.explanation ? "<div class='muted'>" + esc(q.explanation) + "</div>" : "");
+    itemsEl.appendChild(div);
+  });
+}
+
+/* PC版 finalize 相当：記述の自己照合を記録し、score100 を確定する */
+async function finalizeReportExamV214() {
+  if (!rexamRunV214 || rexamRunV214.finalizeResult) return;
+  const essays = rexamRunV214.essays || [];
+  const unmarked = essays.filter((e) => rexamRunV214.essayMarks[e.idx] == null);
+  if (unmarked.length) {
+    $("rexam-finalize-msg-v214").textContent = "まだ自己照合していない記述が " + unmarked.length + "問あるよ。全部に○×を付けてね。";
+    return;
+  }
+  $("rexam-finalize-msg-v214").textContent = "";
+  let ok = rexamRunV214.savedOk !== false;
+  let earned = rexamRunV214.earnedNonEssay || 0;
+  let correctCount = (rexamRunV214.submitItems || []).filter((it) => it.is_correct).length;
+  for (const e of essays) {
+    const isOk = !!rexamRunV214.essayMarks[e.idx];
+    if (isOk) { earned += e.q.points; correctCount += 1; }
+    ok = (await recordAnswer(e.q, -1, e.my_answer || "", isOk, null, rexamRunV214.id)) && ok;
+  }
+  const totalRaw = rexamRunV214.totalRaw || 0;
+  const score100 = totalRaw ? Math.round(100 * earned / totalRaw) : 0;
+  const breakdown = rexamBreakdownV214(true);
+  rexamRunV214.finalizeResult = { score_raw: earned, total_raw: totalRaw, score100: score100, breakdown: breakdown };
+  rexamRunV214.savedOk = ok;
+  const cur = DB.exams.find((e) => e.key === rexamRunV214.id);
+  if (cur) {
+    const row = Object.assign({}, cur.row, {
+      correct_count: correctCount, finished_at: nowSec(),
+      score100: score100, score_raw: earned, total_raw: totalRaw,
+      report_breakdown: breakdown
+    });
+    ok = (await saveRow("exam_sessions", rexamRunV214.id, row)) && ok;
+    rexamRunV214.savedOk = ok;
+  }
+  renderRexamResultV214(true);
+  renderRexamHistoryV214();
+  renderRexamWeaknessV214();
+}
+
+function renderRexamHistoryV214() {
+  const el = $("rexam-history-v214");
+  if (!el) return;
+  const rows = (DB.exams || []).filter((e) => isReportExamSessionV214(e.row) && e.row.finished_at);
+  if (!rows.length) {
+    el.innerHTML = "<p class='muted'>まだレポート形式の模擬試験の記録はないよ。</p>";
+    return;
+  }
+  el.innerHTML = "";
+  rows.forEach((e) => {
+    const r = e.row;
+    const div = document.createElement("div");
+    div.className = "item";
+    const date = r.finished_at ? jstDateStr(new Date(r.finished_at * 1000)) : "";
+    const no = rexamSessionReportNoV214(r);
+    div.innerHTML = "<div class='body'><strong>" + esc(r.subject || "") +
+      (no != null ? " レポート" + no : "") + "</strong>　<span class='big'>" +
+      (r.score100 != null ? r.score100 + "点" : "―") + "</span>" +
+      "<br><span class='muted'>" + esc(date) + "｜" +
+      (r.score_raw != null && r.total_raw ? r.score_raw + " / " + r.total_raw + "点｜" : "") +
+      (r.total || 0) + "問中 " + (r.correct_count || 0) + "問正解</span></div>";
+    el.appendChild(div);
+  });
+}
+
+/* PC版 /api/report-exam/weakness 相当：科目ごとの平均点・形式別得点率・低いレポート */
+function rexamWeaknessDataV214() {
+  const bySubject = new Map();
+  const rows = (DB.exams || []).filter((e) => isReportExamSessionV214(e.row) && e.row.finished_at);
+  for (const e of rows) {
+    const r = e.row;
+    const s = bySubject.get(r.subject) || { subject: r.subject, exams: 0, sum: 0, formats: {}, weak_reports: [] };
+    s.exams += 1;
+    s.sum += Number(r.score100 || 0);
+    s.weak_reports.push({ report_no: rexamSessionReportNoV214(r), score100: Number(r.score100 || 0) });
+    const bd = r.report_breakdown || {};
+    Object.keys(bd).forEach((fmt) => {
+      const st = s.formats[fmt] || (s.formats[fmt] = { raw: 0, earned: 0, count: 0 });
+      st.raw += Number(bd[fmt].raw || 0);
+      st.earned += Number(bd[fmt].earned || 0);
+      st.count += Number(bd[fmt].count || 0);
+    });
+    bySubject.set(r.subject, s);
+  }
+  const subjects = [...bySubject.values()].map((s) => {
+    s.avg = s.exams ? Math.round(s.sum / s.exams) : 0;
+    const fmts = Object.keys(s.formats).map((fmt) => {
+      const st = s.formats[fmt];
+      return { fmt: fmt, rate: st.raw ? st.earned / st.raw : null };
+    }).filter((f) => f.rate != null).sort((a, b) => a.rate - b.rate);
+    s.weakest_format = fmts.length ? fmts[0] : null;
+    s.weak_reports.sort((a, b) => a.score100 - b.score100);
+    s.weak_reports = s.weak_reports.slice(0, 3);
+    return s;
+  }).sort((a, b) => a.avg - b.avg);
+  return { subjects: subjects, total: rows.length };
+}
+function renderRexamWeaknessV214() {
+  const el = $("rexam-weakness-v214");
+  if (!el) return;
+  const d = rexamWeaknessDataV214();
+  if (!d.subjects.length) {
+    el.innerHTML = "<p class='muted'>まだ終わったレポート形式の模擬試験が無いので、弱点は出せないよ。1回受けると、ここに出るよ。</p>";
+    return;
+  }
+  el.innerHTML = d.subjects.map((s) =>
+    "<div class='item'><div class='body'><strong>" + esc(s.subject) + "</strong>（" + s.exams +
+    "回・平均 " + s.avg + "点）" +
+    (s.weakest_format ? "<br><span class='muted'>得点率が低い形式：" +
+      esc(REXAM_FORMAT_LABELS_V214[s.weakest_format.fmt] || s.weakest_format.fmt) +
+      "（" + Math.round(s.weakest_format.rate * 100) + "%）</span>" : "") +
+    (s.weak_reports.length ? "<br><span class='muted'>点が低かったレポート：" +
+      s.weak_reports.map((w) => "レポート" + (w.report_no != null ? w.report_no : "?") +
+        "（" + w.score100 + "点）").join("、") + "</span>" : "") +
+    "</div></div>").join("");
+}
+
+/* ================= A-2: 漢字ドリル ================= */
+function kanjiItemsV214() { return window.SSAI_KANJI_DRILL || []; }
+function kanjiSubjectV214(item) {
+  // PC版 _kanji_subject と同じ（subject があればそれ、無ければ文学国語）。
+  // source の科目名とも全件一致することをデータ生成時に確認済み。
+  return item.subject || "文学国語";
+}
+function kanjiQuestionTextV214(item) {
+  return "「" + (item.phrase || "") + "」の「" + (item.target || "") + "」の読みを平仮名で答えなさい。";
+}
+function kanjiPrepareV214(item) {
+  return {
+    subject: kanjiSubjectV214(item), topic: "漢字の読み", format: "fillin", difficulty: 1,
+    question: kanjiQuestionTextV214(item), choices: [], correct: -1,
+    answer_text: item.reading || "",
+    explanation: "「" + (item.phrase || "") + "」の「" + (item.target || "") + "」は「" +
+      (item.reading || "") + "」と読みます。",
+    concept: "kanji-drill"
+  };
+}
+function kanjiAttemptsV214() {
+  return (DB.attempts || []).filter((a) => a.row.topic === "漢字の読み");
+}
+/* PC版 _kanji_wrong_keys と同じ：「最後の回答が不正解」の (科目, 問題文) 集合 */
+function kanjiWrongKeysV214() {
+  const last = new Map();
+  kanjiAttemptsV214().forEach((a) => {
+    last.set(a.row.subject + "\u0001" + a.row.question, !!a.row.is_correct);
+  });
+  const out = new Set();
+  last.forEach((ok, k) => { if (!ok) out.add(k); });
+  return out;
+}
+function kanjiStatusV214() {
+  const items = kanjiItemsV214();
+  const atts = kanjiAttemptsV214();
+  const bySubject = {};
+  items.forEach((it) => {
+    const s = kanjiSubjectV214(it);
+    bySubject[s] = bySubject[s] || { items: 0, answered: 0, correct: 0 };
+    bySubject[s].items += 1;
+  });
+  atts.forEach((a) => {
+    const s = a.row.subject;
+    if (bySubject[s]) { bySubject[s].answered += 1; if (a.row.is_correct) bySubject[s].correct += 1; }
+  });
+  const wrongKeys = kanjiWrongKeysV214();
+  const wrongRemaining = items.filter((it) =>
+    wrongKeys.has(kanjiSubjectV214(it) + "\u0001" + kanjiQuestionTextV214(it))).length;
+  return {
+    total: items.length, answered: atts.length,
+    correct: atts.filter((a) => a.row.is_correct).length,
+    bySubject: bySubject, wrongRemaining: wrongRemaining
+  };
+}
+function renderKanjiStatusV214() {
+  const el = $("kanji-status-v214");
+  if (!el) return;
+  const st = kanjiStatusV214();
+  let html = "<p>語句は全部で <strong>" + st.total + "</strong> 件。これまでに " + st.answered +
+    " 回解いて、正解は " + st.correct + " 回だよ。</p>";
+  Object.keys(st.bySubject).sort().forEach((s) => {
+    const b = st.bySubject[s];
+    html += "<p class='muted'>" + esc(s) + "：語句 " + b.items + " 件／解いた " + b.answered +
+      " 回／正解 " + b.correct + " 回</p>";
+  });
+  el.innerHTML = html;
+  const note = $("kanji-finish-note-v214");
+  if (note) {
+    note.textContent = st.wrongRemaining
+      ? "仕上げモードで出せる「間違えた漢字」は " + st.wrongRemaining + " 件あるよ。"
+      : "仕上げモードは、漢字ドリルで間違えた漢字がたまると使えるよ（今は0件）。";
+  }
+  const modeSel = $("kanji-mode-v214");
+  const startBtn = $("kanji-start-v214");
+  if (modeSel && startBtn) {
+    startBtn.disabled = modeSel.value === "finish" && !st.wrongRemaining;
+  }
+}
+/* PC版 /api/kanji/question と同じ選び方で1問出す。無ければ null と理由を返す */
+function kanjiPickV214(subject, mode) {
+  let pool = kanjiItemsV214().slice();
+  if (subject) pool = pool.filter((it) => kanjiSubjectV214(it) === subject);
+  if (!pool.length) return { item: null, reason: "その科目の語句はありません" };
+  if (mode === "finish") {
+    const wrongKeys = kanjiWrongKeysV214();
+    pool = pool.filter((it) => wrongKeys.has(kanjiSubjectV214(it) + "\u0001" + kanjiQuestionTextV214(it)));
+    if (!pool.length) return { item: null, reason: "間違えた漢字は今はないよ。仕上げモードは、漢字ドリルで間違えた漢字がたまると使えるよ" };
+  }
+  // PC版 v0.9.12 と同じ：「出さない」設定の語句は出さない
+  const visible = pool.filter((it) =>
+    !DB.hiddenQ.has("q:" + normalizeText(kanjiQuestionTextV214(it)).slice(0, 120)));
+  if (visible.length) pool = visible;
+  const doneKeys = new Set(kanjiAttemptsV214().filter((a) => a.row.is_correct)
+    .map((a) => a.row.subject + "\u0001" + a.row.question));
+  const fresh = pool.filter((it) =>
+    !doneKeys.has(kanjiSubjectV214(it) + "\u0001" + kanjiQuestionTextV214(it)));
+  const src = fresh.length ? fresh : pool;
+  return { item: src[Math.floor(Math.random() * src.length)], remaining: fresh.length };
+}
+let kanjiStateV214 = null; // {item, q, answered}
+function serveKanjiV214() {
+  const subject = $("kanji-subject-v214").value;
+  const mode = $("kanji-mode-v214").value;
+  const picked = kanjiPickV214(subject, mode);
+  const body = $("kanji-body-v214");
+  $("kanji-message-v214").textContent = "";
+  if (!picked.item) {
+    kanjiStateV214 = null;
+    body.innerHTML = "<p class='muted'>" + esc(picked.reason || "出せる語句がありません") + "</p>";
+    return;
+  }
+  const item = picked.item;
+  const q = kanjiPrepareV214(item);
+  kanjiStateV214 = { item: item, q: q, answered: false };
+  body.innerHTML = "";
+  const src = document.createElement("p");
+  src.className = "muted";
+  src.textContent = (item.source || "") + "｜" + q.subject +
+    (picked.remaining != null ? "｜まだ正解していない語句はあと " + picked.remaining + " 件" : "");
+  body.appendChild(src);
+  const qt = document.createElement("div");
+  qt.className = "qtext";
+  qt.textContent = q.question;
+  body.appendChild(qt);
+  const inp = document.createElement("input");
+  inp.type = "text"; inp.id = "kanji-answer-v214"; inp.setAttribute("autocomplete", "off");
+  inp.placeholder = "読みを平仮名で入力してね";
+  body.appendChild(inp);
+  const fb = document.createElement("div");
+  fb.id = "kanji-feedback-v214";
+  body.appendChild(fb);
+  const sb = document.createElement("button");
+  sb.className = "primary"; sb.style.width = "100%"; sb.style.marginTop = ".4em";
+  sb.textContent = "答える";
+  sb.addEventListener("click", async () => {
+    if (!kanjiStateV214 || kanjiStateV214.answered) return;
+    const val = inp.value.trim();
+    if (!val) { toast("読みを入力してから「答える」を押してね"); return; }
+    kanjiStateV214.answered = true;
+    const isOk = normalizeText(val) === normalizeText(q.answer_text);
+    inp.disabled = true; sb.disabled = true;
+    fb.innerHTML = (isOk ? "<p><span class='ok'>⭕ 正解だよ</span></p>"
+      : "<p><span class='bad'>❌ 残念</span>　正解は「" + esc(q.answer_text) + "」だよ。</p>") +
+      "<p>" + esc(q.explanation) + "</p>";
+    const saved = await recordAnswer(q, -1, val, isOk, null);
+    if (!saved) {
+      const note = document.createElement("p");
+      note.className = "muted";
+      note.textContent = "通信できなかったので、記録はこの端末に控えたよ。つながったら自動で送るね。";
+      fb.appendChild(note);
+    }
+    renderKanjiStatusV214();
+    const nb = document.createElement("button");
+    nb.className = "primary"; nb.style.width = "100%"; nb.style.marginTop = ".6em";
+    nb.textContent = "次の漢字へ";
+    nb.addEventListener("click", serveKanjiV214);
+    fb.appendChild(nb);
+    if (fb.scrollIntoView) setTimeout(() => fb.scrollIntoView({ behavior: "smooth", block: "start" }), 50);
+  });
+  body.appendChild(sb);
+}
+
+/* ---- 入り口・画面遷移フック（既存の上書きパターンに合わせる） ---- */
+FEATURES_V210.push(
+  { name: "レポート形式の模擬試験", desc: "レポート1つ分を、レポートと同じ形式・配点（記述10点・他5点）で解いて100点換算する", kw: "レポート形式 模擬試験 レポート 試験 100点 記述 自己照合 弱点", view: "reportexam" },
+  { name: "漢字ドリル", desc: "レポートに出た漢字の読みを練習する。間違えた漢字だけの仕上げモードもある", kw: "漢字 ドリル 読み 仕上げ ひらがな", view: "kanji" }
+);
+const _showViewV214 = showView;
+showView = function (name) {
+  _showViewV214(name);
+  try {
+    if (name === "reportexam") { renderRexamSetupV214(); renderRexamHistoryV214(); renderRexamWeaknessV214(); }
+    if (name === "kanji") renderKanjiStatusV214();
+  } catch (e) {}
+};
+const _renderStudyPlanV214 = renderStudyPlanPhoneV20;
+renderStudyPlanPhoneV20 = function () {
+  _renderStudyPlanV214();
+  try {
+    const body = $("studyplan-body");
+    if (body && !$("studyplan-goto-reportexam-v214")) {
+      const wrap = document.createElement("div");
+      wrap.style.marginTop = ".8em";
+      const b = document.createElement("button");
+      b.className = "secondary"; b.id = "studyplan-goto-reportexam-v214"; b.style.width = "100%";
+      b.textContent = "📝 レポート形式の模擬試験をする";
+      b.addEventListener("click", () => showView("reportexam"));
+      const k = document.createElement("button");
+      k.className = "secondary"; k.id = "studyplan-goto-kanji-v214"; k.style.width = "100%"; k.style.marginTop = ".4em";
+      k.textContent = "🖌️ 漢字ドリルをする";
+      k.addEventListener("click", () => showView("kanji"));
+      wrap.appendChild(b); wrap.appendChild(k);
+      body.appendChild(wrap);
+    }
+  } catch (e) {}
+};
+$("home-goto-reportexam-v214").addEventListener("click", () => showView("reportexam"));
+$("home-goto-kanji-v214").addEventListener("click", () => showView("kanji"));
+$("themes-goto-kanji-v214").addEventListener("click", () => showView("kanji"));
+$("rq-goto-reportexam-v214").addEventListener("click", () => showView("reportexam"));
+$("rexam-subject-v214").addEventListener("change", renderRexamSetupV214);
+$("rexam-report-v214").addEventListener("change", renderRexamSetupV214);
+$("rexam-start-v214").addEventListener("click", startReportExamV214);
+$("rexam-back-home-v214").addEventListener("click", () => { renderHome(); showView("home"); });
+$("rexam-goto-studyplan-v214").addEventListener("click", () => showView("studyplan"));
+$("rexam-prev-v214").addEventListener("click", () => {
+  if (!rexamRunV214) return;
+  rexamCollectAnswerV214();
+  rexamRunV214.current = Math.max(0, rexamRunV214.current - 1);
+  renderRexamRunItemV214();
+});
+$("rexam-next-v214").addEventListener("click", () => {
+  if (!rexamRunV214) return;
+  rexamCollectAnswerV214();
+  rexamRunV214.current = Math.min(rexamRunV214.items.length - 1, rexamRunV214.current + 1);
+  renderRexamRunItemV214();
+});
+$("rexam-submit-v214").addEventListener("click", () => submitReportExamV214());
+$("rexam-abort-v214").addEventListener("click", () => {
+  rexamRunV214 = null;
+  renderRexamHistoryV214();
+  showView("reportexam");
+});
+$("rexam-finalize-v214").addEventListener("click", () => finalizeReportExamV214());
+$("rexam-result-back-v214").addEventListener("click", () => showView("reportexam"));
+$("kanji-start-v214").addEventListener("click", serveKanjiV214);
+$("kanji-mode-v214").addEventListener("change", renderKanjiStatusV214);
+$("kanji-back-home-v214").addEventListener("click", () => { renderHome(); showView("home"); });
+</script>
+
+<script>
+"use strict";
+/* ============================================================
+   v2.14 柱B/C：記録のレポート中心化＋要点のレポート単位表示＋
+   スケジュールの順番の反映＋学習計画の「決めた計画」中心化
+   （PC版 v0.9.34 柱B/C と同じ考え方。既存機能は消さず、表示の追加と
+   「次のレポート」の決定順の差し替えだけを行う）
+
+   【柱C】user_settings.schedule_order（PC版と同一形式：
+   [{"key":"科目|レポート番号","date":"YYYY-MM-DD"}, ...] のJSON。
+   従来形式の文字列リストも読める。未保存なら初期値9件が効く）
+   【柱B-1】記録・統計の先頭にレポート中心のセクションを追加
+   【柱B-2】学習時間は解いた問題数中心の表示にし、時間はPCタイマー
+   由来であることを明記する
+   【柱B-3】data/report_topics.js の対応表でレポート単位に要点を束ね、
+   exam_note の併記と混同ペアへの導線を付ける
+   【柱C拡張】学習計画の一番上に「決めた計画」を置き、既存の自動計算は
+   「自動の目安」として後段に残す
+   ============================================================ */
+
+/* ---------- 柱C: スケジュールの順番 ---------- */
+const SCHEDULE_ORDER_DEFAULT_V214BC = [
+  { key: "文学国語|5", date: "2026-11-30" },
+  { key: "世界史|1", date: "2026-11-30" },
+  { key: "日本史|2", date: "2026-12-01" },
+  { key: "論理国語|2", date: "2026-12-01" },
+  { key: "倫理|1", date: "2026-12-02" },
+  { key: "日本史|3", date: "2026-12-03" },
+  { key: "情報|1", date: "2026-12-03" },
+  { key: "文学国語|6", date: "2026-12-04" },
+  { key: "論理国語|3", date: "2026-12-04" }
+];
+function parseScheduleKeyV214BC(key) {
+  const m = String(key || "").match(/^(.+)\|(\d+)$/);
+  return m ? { subject: m[1], no: Number(m[2]) } : null;
+}
+function parseScheduleEntryV214BC(entry) {
+  // {"key","date"} 形式・{subject, report_no} 形式・従来の文字列形式を読む
+  let parsed = null, date = null;
+  if (typeof entry === "string") {
+    parsed = parseScheduleKeyV214BC(entry.trim());
+  } else if (entry && typeof entry === "object") {
+    if (entry.key) parsed = parseScheduleKeyV214BC(entry.key);
+    else if (entry.subject && Number(entry.report_no) >= 1) {
+      parsed = { subject: String(entry.subject), no: Number(entry.report_no) };
+    }
+    if (parsed && typeof entry.date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(entry.date)) {
+      date = entry.date;
+    }
+  }
+  if (!parsed) return null;
+  return { key: parsed.subject + "|" + parsed.no, subject: parsed.subject, no: parsed.no, date: date };
+}
+function scheduleOrderRawV214BC() {
+  return (DB.settings || {}).schedule_order;
+}
+function scheduleOrderIsDefaultV214BC() {
+  const raw = scheduleOrderRawV214BC();
+  if (raw == null) return true;
+  if (typeof raw === "string") return !raw.trim();
+  return false;
+}
+function scheduleOrderEntriesV214BC() {
+  const raw = scheduleOrderRawV214BC();
+  if (raw == null || (typeof raw === "string" && !raw.trim())) {
+    return SCHEDULE_ORDER_DEFAULT_V214BC.map((e) => parseScheduleEntryV214BC(e));
+  }
+  let list = raw;
+  if (typeof raw === "string") {
+    try { list = JSON.parse(raw); } catch (e) { return SCHEDULE_ORDER_DEFAULT_V214BC.map((x) => parseScheduleEntryV214BC(x)); }
+  }
+  if (!Array.isArray(list)) return SCHEDULE_ORDER_DEFAULT_V214BC.map((x) => parseScheduleEntryV214BC(x));
+  const out = [], seen = new Set();
+  list.forEach((entry) => {
+    const p = parseScheduleEntryV214BC(entry);
+    if (p && !seen.has(p.key)) { seen.add(p.key); out.push(p); }
+  });
+  return out; // 空リストで保存されていたら空（＝スケジュール順なし。PC版と同じ）
+}
+
+/* 柱C: 「次のレポート」の決定順を差し替える。
+   ①手動指定（next_report_key）→ ②スケジュール順の最初の未理解 →
+   ③従来の自動選択（元の nextReportEntryV211）。
+   主ボタンは常に1つ・指定の自動解除などの既存仕様は変えない。 */
+const _nextReportEntryV211BC = nextReportEntryV211;
+nextReportEntryV211 = function () {
+  const findOpenV214BC = (subject, no) => (DB.reportList || []).find((e) =>
+    e.row.subject === subject && reportNoOfV211(e.row) === no && !reportDoneV211(e.row)) || null;
+  const designated = parseNextReportKeyV213();
+  if (designated) {
+    const hit = findOpenV214BC(designated.subject, designated.no);
+    if (hit) return hit;
+  }
+  for (const ent of scheduleOrderEntriesV214BC()) {
+    const hit = findOpenV214BC(ent.subject, ent.no);
+    if (hit) return hit;
+  }
+  return _nextReportEntryV211BC();
+};
+
+/* ---------- 柱B-1: 記録・統計のレポート中心セクション ---------- */
+/* レポートの状態（学習プラン／ステップカードと同じ進み具合の判定に、
+   暗記チェック MC_KEY_V20 の段階を重ねる。PC版 home_overview と同じ考え方：
+   未着手／理解中／理解した／暗記中／定着） */
+function reportStatusV214BC(r) {
+  const no = reportNoOfV211(r);
+  if (!reportDoneV211(r)) return reportProgOfV211(r) > 0 ? "理解中" : "未着手";
+  let mc = null;
+  try { mc = (mcLoadV20() || {})[r.subject + "__" + no]; } catch (e) { mc = null; }
+  if (mc) return Number(mc.stage || 0) >= 3 ? "定着" : "暗記中";
+  return "理解した";
+}
+/* レポート問題の成績：attempts の topic="レポート{n}" だけを集計する
+   （attemptStatsByTopic はテーマキー前提で、科目別表ではレポート問題が
+   テーマに合流しないため、ここでは専用に数える） */
+function reportAttemptsStatsV214BC() {
+  const byReport = new Map(), bySubject = new Map();
+  (DB.attempts || []).forEach((a) => {
+    const m = String((a.row && a.row.topic) || "").match(/^レポート(\d+)$/);
+    if (!m) return;
+    const no = Number(m[1]);
+    const rk = a.row.subject + "|" + no;
+    const r = byReport.get(rk) || { subject: a.row.subject, no: no, total: 0, correct: 0 };
+    r.total += 1; if (a.row.is_correct) r.correct += 1;
+    byReport.set(rk, r);
+    const s = bySubject.get(a.row.subject) || { subject: a.row.subject, total: 0, correct: 0 };
+    s.total += 1; if (a.row.is_correct) s.correct += 1;
+    bySubject.set(a.row.subject, s);
+  });
+  return { byReport: byReport, bySubject: bySubject };
+}
+function renderStatsReportsV214BC() {
+  const el = $("stats-reports-v214bc");
+  if (!el) return;
+  const reports = DB.reports || [];
+  const total = reports.length || PLAN_TOTAL_V20;
+  const understood = reports.filter(reportDoneV211).length;
+  // 暗記の定着具合（ホームと同じ：復習予定のうち stage>=2 の割合）
+  const sched = [...DB.review.values()].map((e) => e.row);
+  const deep = sched.filter((r) => (r.stage || 0) >= 2).length;
+  const retention = sched.length ? Math.round(100 * deep / sched.length) : null;
+  let html = "<p>レポート理解：<span class='big'>" + understood + " / " + total + "</span>" +
+    "（暗記の定着具合：" + (retention === null ? "まだ復習なし" : retention + "%") + "）</p>";
+  // レポートごとの状態一覧
+  const badgeCls = { "未着手": "st-untouched", "理解中": "st-doing", "理解した": "st-done", "暗記中": "st-doing", "定着": "st-done" };
+  const counts = {};
+  const bySubj = new Map();
+  reports.forEach((r) => {
+    const st = reportStatusV214BC(r);
+    counts[st] = (counts[st] || 0) + 1;
+    if (!bySubj.has(r.subject)) bySubj.set(r.subject, []);
+    bySubj.get(r.subject).push({ row: r, status: st });
+  });
+  html += "<p class='muted'>状態：" + ["未着手", "理解中", "理解した", "暗記中", "定着"]
+    .map((s) => s + " " + (counts[s] || 0) + "件").join("／") + "</p>";
+  const order = Object.keys((window.SSAI_THEMES && window.SSAI_THEMES.topics) || {});
+  [...bySubj.keys()].sort((a, b) => {
+    const ia = order.indexOf(a), ib = order.indexOf(b);
+    return (ia < 0 ? 999 : ia) - (ib < 0 ? 999 : ib);
+  }).forEach((subject) => {
+    const items = bySubj.get(subject).slice()
+      .sort((a, b) => (reportNoOfV211(a.row) || 999) - (reportNoOfV211(b.row) || 999));
+    html += "<h3>" + esc(subject) + "</h3><ul>" + items.map((it) =>
+      "<li>" + esc(it.row.name || (subject + " レポート" + reportNoOfV211(it.row))) +
+      " <span class='v27-badge " + (badgeCls[it.status] || "st-untouched") + "'>" + it.status + "</span>" +
+      "（進み具合 " + reportProgOfV211(it.row) + "%）</li>").join("") + "</ul>";
+  });
+  if (!reports.length) html += "<p class='muted'>レポートはまだ登録されていないよ。</p>";
+  // レポート問題の成績（レポート別・科目別）
+  const rs = reportAttemptsStatsV214BC();
+  html += "<h3>レポート問題の成績</h3>";
+  if (!rs.bySubject.size) {
+    html += "<p class='muted'>レポート問題の記録はまだないよ。</p>";
+  } else {
+    html += "<table class='stats'><tr><th>科目</th><th>解いた数</th><th>正答率</th></tr>" +
+      [...rs.bySubject.values()].map((s) =>
+        "<tr><td>" + esc(s.subject) + "</td><td>" + s.total + "問</td><td>" +
+        Math.round(s.correct / s.total * 100) + "%</td></tr>").join("") + "</table>";
+    const rows = [...rs.byReport.values()].sort((a, b) =>
+      a.subject === b.subject ? a.no - b.no : (a.subject < b.subject ? -1 : 1));
+    html += "<ul>" + rows.map((r) =>
+      "<li>" + esc(r.subject) + " レポート" + r.no + "：" + r.total + "問・正解 " + r.correct +
+      "問（正答率 " + Math.round(r.correct / r.total * 100) + "%）</li>").join("") + "</ul>";
+  }
+  // 暗記チェックの期限と実施状況（MC_KEY_V20 のデータから）
+  let mc = {};
+  try { mc = mcEnsureV20(); } catch (e) { try { mc = mcLoadV20(); } catch (e2) { mc = {}; } }
+  const today = todayJST();
+  const mcEntries = Object.keys(mc || {}).map((k) => {
+    const i = k.lastIndexOf("__");
+    return { subject: k.slice(0, i), no: Number(k.slice(i + 2)), stage: Number(mc[k].stage || 0), due: mc[k].due || "" };
+  }).sort((a, b) => (a.due < b.due ? -1 : 1));
+  const mcDoneTotal = mcEntries.reduce((a, e) => a + e.stage, 0);
+  const mcDue = mcEntries.filter((e) => e.due && e.due <= today);
+  html += "<h3>暗記チェック</h3><p>登録 " + mcEntries.length + " 件／これまでに " + mcDoneTotal +
+    " 回実施／今日が期限のもの " + mcDue.length + " 件</p>";
+  if (mcEntries.length) {
+    html += "<ul>" + mcEntries.map((e) =>
+      "<li>" + esc(e.subject) + " レポート" + e.no + "：" + e.stage + "回実施済み・次回（" + (e.stage + 1) +
+      "回目）の期限 " + esc(e.due) + (e.due && e.due <= today ? "（期限が来ているよ）" : "") + "</li>").join("") + "</ul>";
+  }
+  el.innerHTML = html;
+}
+/* 柱B-2: 解いた問題数（今日／合計）を中心に出す */
+function renderStatsSolvedV214BC() {
+  const el = $("stats-solved-v214bc");
+  if (!el) return;
+  const today = todayJST();
+  const todayCount = DB.attempts.filter((a) =>
+    jstDateStr(new Date((a.row.created_at || 0) * 1000)) === today).length;
+  el.innerHTML = "<p>解いた問題：今日 <span class='big'>" + todayCount + "</span> 問／合計 <span class='big'>" +
+    DB.attempts.length + "</span> 問</p>" +
+    "<p class='muted'>スマホで勉強した分は、この問題数で数えているよ。下の学習時間はパソコン版のタイマーの分だけだよ。</p>";
+}
+const _renderStatsV214BC = renderStats;
+renderStats = function () {
+  _renderStatsV214BC();
+  try { renderStatsReportsV214BC(); } catch (e) {}
+  try { renderStatsSolvedV214BC(); } catch (e) {}
+};
+
+/* ---------- 柱B-3: レポート単位の要点＋混同ペア導線 ---------- */
+function reportTopicsForV214BC(subject, no) {
+  const map = window.SSAI_REPORT_TOPICS || {};
+  const hit = map[subject + "|" + no];
+  if (Array.isArray(hit) && hit.length) return hit.slice();
+  const e = (DB.reportList || []).find((x) => x.row.subject === subject && reportNoOfV211(x.row) === Number(no));
+  return e ? (e.row._topics || []).slice() : [];
+}
+function pairsForWordV214BC(subject, word) {
+  return allPairs().filter((p) => p.subject === subject && (p.terms || []).includes(word));
+}
+/* 混同ペアの開き方（既存の用語カード画面の混同ペアタブに合わせる） */
+function openPairV214BC(pair) {
+  showView("terms");
+  selectTermsTab("pairs");
+  try { fillPairSubjects(); } catch (e) {}
+  const sel = $("cp-subject");
+  if (sel && [...sel.options].some((o) => o.value === pair.subject)) sel.value = pair.subject;
+  renderPairs();
+  const items = [...document.querySelectorAll("#cp-list .pair-item")];
+  const target = items.find((it) => (pair.terms || []).every((t) => it.textContent.includes(t)));
+  if (target) {
+    target.style.outline = "2px solid #e65100";
+    if (target.scrollIntoView) target.scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+}
+function renderReportYotenV214BC(el, subject, no) {
+  if (!el) return;
+  el.innerHTML = "";
+  const topics = reportTopicsForV214BC(subject, no);
+  if (!topics.length) {
+    el.innerHTML = "<p class='muted'>このレポートの範囲の対応表はまだないよ。</p>";
+    return;
+  }
+  let shown = 0;
+  topics.forEach((topic) => {
+    const card = yotenCardFor(subject, topic);
+    if (!card || !(card.points || []).length) return;
+    shown += 1;
+    const wrap = document.createElement("div");
+    wrap.className = "yoten-card";
+    let html = "<div class='yc-title'>📌 " + esc(topic) + " の要点</div><ol>" +
+      card.points.map((p, i) =>
+        "<li><strong>" + esc(p.word) + "</strong>：" + esc(p.text) +
+        (p.exam_note ? "<br><span class='muted'>試験では：" + esc(p.exam_note) + "</span>" : "") +
+        (p.diagram ? "<span class='yc-diagram' data-diagram-idx='" + i + "'></span>" : "") +
+        "<span data-pair-slot='" + i + "'></span></li>").join("") + "</ol>";
+    wrap.innerHTML = html;
+    card.points.forEach((p, i) => {
+      if (p.diagram) {
+        const slot = wrap.querySelector("[data-diagram-idx='" + i + "']");
+        if (slot) { try { slot.appendChild(renderDiagram(p.diagram)); } catch (e) {} }
+      }
+      const pairs = pairsForWordV214BC(subject, p.word);
+      const slot = wrap.querySelector("[data-pair-slot='" + i + "']");
+      if (slot && pairs.length) {
+        pairs.forEach((pair) => {
+          const b = document.createElement("button");
+          b.className = "secondary";
+          b.style.cssText = "display:block;margin-top:.3em;font-size:.9em";
+          b.textContent = "🔀 混同ペア：" + (pair.terms || []).join(" と ") + " を見る";
+          b.addEventListener("click", () => openPairV214BC(pair));
+          slot.appendChild(b);
+        });
+      }
+    });
+    el.appendChild(wrap);
+  });
+  if (!shown) el.innerHTML = "<p class='muted'>このレポートの範囲の要点カードはまだないよ。</p>";
+}
+/* 入り口1: 理解ガイド詳細（レポート起点）に、そのレポートの要点を束ねて出す */
+const _renderReportGuideDetailV214BC = renderReportGuideDetail;
+renderReportGuideDetail = function (g) {
+  _renderReportGuideDetailV214BC(g);
+  try {
+    const box = $("rg-report-yoten-v214bc");
+    if (!box || !g) return;
+    box.innerHTML = "";
+    const h = document.createElement("h3");
+    h.textContent = "📝 このレポートの範囲の要点";
+    box.appendChild(h);
+    const inner = document.createElement("div");
+    box.appendChild(inner);
+    renderReportYotenV214BC(inner, g.subject, Number(g.report_no));
+  } catch (e) {}
+};
+/* 入り口2: 要点画面の「レポートから要点を見る」 */
+function fillReportYotenSelectsV214BC() {
+  const sSel = $("yt-report-subject-v214bc"), nSel = $("yt-report-no-v214bc");
+  if (!sSel || !nSel) return;
+  if (!sSel.options.length) {
+    const subjects = [...new Set(Object.keys(window.SSAI_REPORT_TOPICS || {})
+      .map((k) => k.slice(0, k.lastIndexOf("|"))))];
+    (subjects.length ? subjects : Object.keys((window.SSAI_THEMES || {}).topics || {})).forEach((s) => {
+      const o = document.createElement("option");
+      o.value = s; o.textContent = s;
+      sSel.appendChild(o);
+    });
+  }
+  const subject = sSel.value;
+  const nos = Object.keys(window.SSAI_REPORT_TOPICS || {})
+    .filter((k) => k.slice(0, k.lastIndexOf("|")) === subject)
+    .map((k) => Number(k.slice(k.lastIndexOf("|") + 1))).sort((a, b) => a - b);
+  nSel.innerHTML = "";
+  nos.forEach((n) => {
+    const o = document.createElement("option");
+    o.value = String(n); o.textContent = "レポート" + n;
+    nSel.appendChild(o);
+  });
+}
+$("yt-report-subject-v214bc").addEventListener("change", fillReportYotenSelectsV214BC);
+$("yt-report-show-v214bc").addEventListener("click", () => {
+  renderReportYotenV214BC($("yt-report-body-v214bc"),
+    $("yt-report-subject-v214bc").value, Number($("yt-report-no-v214bc").value));
+});
+try { fillReportYotenSelectsV214BC(); } catch (e) {}
+
+/* ---------- 柱C拡張: 学習計画の「決めた計画」 ---------- */
+function decidedPlanDataV214BC() {
+  const today = todayJST();
+  const entries = scheduleOrderEntriesV214BC().map((ent) => {
+    const row = (DB.reports || []).find((r) => r.subject === ent.subject && reportNoOfV211(r) === ent.no) || null;
+    return { key: ent.key, subject: ent.subject, no: ent.no, date: ent.date,
+             row: row, done: row ? reportDoneV211(row) : false };
+  });
+  const firstOpen = entries.findIndex((e) => !e.done);
+  entries.forEach((e, i) => {
+    e.state = e.done ? "終わった" : (i === firstOpen ? "今ここ" : "これから");
+    e.overdue = !e.done && !!e.date && e.date < today;
+  });
+  const planned = entries.filter((e) => e.date && e.date <= today).length;
+  const actual = entries.filter((e) => e.date && e.date <= today && e.done).length;
+  const diff = actual - planned;
+  return { today: today, entries: entries, planned: planned, actual: actual, diff: diff,
+           isDefault: scheduleOrderIsDefaultV214BC(),
+           status: diff > 0 ? "進んでいる" : diff < 0 ? "遅れている" : "計画どおり" };
+}
+function renderDecidedPlanV214BC() {
+  const el = $("studyplan-decided-v214bc");
+  if (!el) return;
+  const d = decidedPlanDataV214BC();
+  if (!d.entries.length) {
+    el.innerHTML = "<p class='muted'>決めた計画（スケジュールの順番）はまだ無いよ。</p>";
+    return;
+  }
+  const badgeCls = { "終わった": "st-done", "今ここ": "st-doing", "これから": "st-untouched" };
+  let html = "<p>計画では今日（" + d.today + "）までに <strong>" + d.planned + " 件</strong>の予定で、実際は <strong>" +
+    d.actual + " 件</strong>終わっているよ → <strong>" + d.status + "</strong></p>";
+  if (d.isDefault) {
+    html += "<p class='muted'>まだ保存された順番がないので、最初に決めた順番と予定日を表示しているよ。</p>";
+  }
+  html += "<ul>" + d.entries.map((e) =>
+    "<li>" + (e.date ? esc(e.date) + "：" : "日付なし：") + esc(e.subject) + " レポート" + e.no +
+    " <span class='v27-badge " + badgeCls[e.state] + "'>" + e.state + "</span>" +
+    (e.overdue ? " <span class='bad'>⚠ 予定日を過ぎています</span>" : "") + "</li>").join("") + "</ul>";
+  el.innerHTML = html;
+}
+/* 既存の自動計算は消さず、後段に「自動の目安」として残す */
+const _renderStudyPlanV214BC = renderStudyPlanPhoneV20;
+renderStudyPlanPhoneV20 = function () {
+  _renderStudyPlanV214BC();
+  try { renderDecidedPlanV214BC(); } catch (e) {}
+  try {
+    const body = $("studyplan-body");
+    if (body && !$("studyplan-auto-heading-v214bc")) {
+      const head = document.createElement("div");
+      head.id = "studyplan-auto-heading-v214bc";
+      head.innerHTML = "<h3>自動の目安（参考）</h3>" +
+        "<p class='muted'>下の内容は自動で計算した目安だよ。決めた計画と食い違う場合は、上の「決めた計画」を優先します。</p>";
+      body.insertBefore(head, body.firstChild);
+    }
+  } catch (e) {}
 };
 </script>
 
