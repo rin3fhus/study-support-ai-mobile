@@ -393,6 +393,12 @@
       <p class="muted">色の意味：<span class="v27-badge st-untouched">手つかず</span> まだ解いていない ／ <span class="v27-badge st-doing">途中</span> 解き始めている ／ <span class="v27-badge st-done">完了</span> 進み具合100%か、終わったにチェック済み</p>
       <div id="theme-list"></div>
     </div>
+    <!-- v2.12: レポートの問題への入り口（ホームのボタンと同じ動作） -->
+    <div class="panel">
+      <h2>レポートの問題</h2>
+      <p class="muted">学校のレポートの実物の問題を、科目とレポート番号で選んで解けるよ。</p>
+      <button class="primary" id="themes-goto-rq" style="width:100%">✏️ レポートの問題を解く</button>
+    </div>
     <div class="panel">
       <h2>ドリル</h2>
       <h3>⏱️ テンポ復習</h3>
@@ -515,6 +521,7 @@
       <h2>間違いノート</h2>
       <p class="muted" id="wrong-summary"></p>
       <button class="primary" id="wrong-redo-btn" style="width:100%" hidden>今日の間違い直しをする</button>
+      <button class="secondary" id="wrong-practice-btn" style="width:100%;margin-top:.5em" hidden>ノートの間違いを練習する（最大5問）</button>
       <div id="wrong-list"></div>
     </div>
   </section>
@@ -837,6 +844,24 @@
 <script>
 "use strict";
 /* ============================================================
+   学習サポートAI（スマホ版）v2.13（「次のレポート」の指定＋ガイドの新しい形式の表示）
+   v2.13: 「次のレポート」を指定できるようにした（user_settings.next_report_key＝
+   "科目|レポート番号"。ステップカードで最優先表示、指定中は 📌 表示と
+   「指定を外す」ボタン、レポート一覧の各行から付け外し。指定先が完了したら
+   無視して従来の選択に戻る）。あわせて理解ガイドの新しい形式
+   {question, answer, explanation} に対応し、問題文を常時表示、答えと解説は
+   details（最初は閉じる）に入れるようにした（旧形式 {ask} は従来どおり）。
+   v2.12: レポート問題の選択問題のうち、答えが correct_index（数値）で
+   保存されている65問が、正解を選んでも必ず不正解になり「正解は「」」と
+   空欄で表示される不具合の修正。スマホ側の rqPrepare が correct_index
+   形式に対応し（無い場合だけ answer_text から探す従来方式にフォール
+   バック）、データ生成（extract_data.py）でも correct_index 形式の
+   選択問題に answer_text を併せて付けるよう正規化した。あわせて
+   「問題を解く」画面に「レポートの問題を解く」ボタンを追加し、
+   ホーム・ガイド以外からもレポート問題のセット一覧へ進めるようにした。
+   あわせて間違いノートに「ノートの間違いを練習する（最大5問）」ボタンと
+   各カードの「解き直す」ボタンを追加し、過去の間違いも解き直せる
+   ようにした（従来は今日の間違い直しだけだった）。
    学習サポートAI（スマホ版）v2.11（ステップ案内型・第1段階）
    v2.11: 改善案3「ステップ案内型」の第1段階。ホームの「レポート理解と
    暗記」パネルに「次のレポート」のステップカードを追加した。対象は
@@ -1673,6 +1698,47 @@ function startRedoSession() {
     r.difficulty, r.question, r.choices, r.correct_index, r.answer_text, r.explanation));
   beginSession("redo", items, "今日の間違い直し");
 }
+/* v2.12: 間違いノートの行（attempt の控え）から出題形を作る。
+   選択問題で correct_index が壊れている行（v2.11以前のレポート問題の
+   バグで -1 になったもの）は、answer_text から正解位置を引き直す */
+function wrongRowToQuestion(r) {
+  let ci = r.correct_index;
+  if (r.format === "choice" && !(typeof ci === "number" && ci >= 0)) {
+    let ch = [];
+    try { ch = JSON.parse(r.choices || "[]"); } catch (e) { ch = []; }
+    ci = ch.indexOf(r.answer_text);
+  }
+  return prepareFromSnapshot(r.subject, r.topic, r.format, r.difficulty,
+    r.question, r.choices, ci, r.answer_text, r.explanation);
+}
+/* v2.12: 間違いノート全体（過去分を含む）から最大5問を練習する。
+   同じ問題文は1回だけ（wrongNoteItems は新しい順なので新しい間違いを優先） */
+function startWrongPracticeSession() {
+  const { items } = wrongNoteItems();
+  if (!items.length) { toast("間違えた問題はまだないよ"); return; }
+  const seen = new Set();
+  const qs = [];
+  for (const r of items) {
+    const key = normalizeText(r.question);
+    if (seen.has(key)) continue;
+    seen.add(key);
+    const q = wrongRowToQuestion(r);
+    if (q.format === "choice" && q.correct < 0) continue; // 正解を復元できない行は出さない
+    qs.push(q);
+    if (qs.length >= 5) break;
+  }
+  if (!qs.length) { toast("練習できる問題がなかったよ"); return; }
+  beginSession("redo", qs, "間違いノートの練習");
+}
+/* v2.12: 間違いノートの1問だけを解き直す */
+function startWrongOneSession(r) {
+  const q = wrongRowToQuestion(r);
+  if (q.format === "choice" && q.correct < 0) {
+    toast("この問題は記録の不具合で解き直せないよ");
+    return;
+  }
+  beginSession("redo", [q], "間違い直し（1問）");
+}
 /* ---------- ドリル（テンポ復習／形式ドリル／科目内テーマミックス） ---------- */
 function startTempoSession() {
   const due = dueReviewRows().slice(0, 10);
@@ -2108,9 +2174,36 @@ function renderReportGuideDetail(g) {
       p.appendChild(document.createTextNode(text));
       div.appendChild(p);
     };
-    mk("何を聞かれているか：", q.ask);
-    mk("答えのポイント：", q.points);
-    mk("教科書のどこか：", q.textbook);
+    // v2.13（柱4）: 新形式 {question, answer, explanation} は問題文を常時表示し、
+    // 答えと解説は details（最初は閉じる）に入れる。旧形式 {ask} は従来どおり。
+    if (q.question) {
+      mk("問題：", q.question);
+      if (q.answer || q.explanation) {
+        const det = document.createElement("details");
+        const sum = document.createElement("summary");
+        sum.textContent = "答えと解説を見る";
+        det.appendChild(sum);
+        const mkD = (label, text) => {
+          if (!text) return;
+          const pp = document.createElement("p");
+          pp.style.whiteSpace = "pre-wrap";
+          const bb = document.createElement("b");
+          bb.textContent = label;
+          pp.appendChild(bb);
+          pp.appendChild(document.createTextNode(text));
+          det.appendChild(pp);
+        };
+        mkD("答え：", q.answer);
+        mkD("解説：", q.explanation);
+        div.appendChild(det);
+      }
+      mk("覚えるポイント：", q.points);
+      mk("教科書のどこか：", q.textbook);
+    } else {
+      mk("何を聞かれているか：", q.ask);
+      mk("答えのポイント：", q.points);
+      mk("教科書のどこか：", q.textbook);
+    }
     detail.appendChild(div);
   });
   // v1.7: このレポートの「解ける問題」への入り口
@@ -2438,6 +2531,7 @@ function renderWrong() {
       (graduated ? "（その後できるようになった問題 " + graduated + "問は卒業したよ）" : "")
     : "間違えた問題はまだないよ。";
   $("wrong-redo-btn").hidden = !wrongs.length;
+  $("wrong-practice-btn").hidden = !items.length;
   const list = $("wrong-list");
   list.innerHTML = "";
   items.forEach((r) => {
@@ -2450,6 +2544,14 @@ function renderWrong() {
       "<div class='term' style='font-size:1em'>" + esc(r.question) + "</div>" +
       (correctText ? "<div class='meaning'>正解：<strong>" + esc(correctText) + "</strong></div>" : "") +
       (r.explanation ? "<div class='muted'>" + esc(r.explanation) + "</div>" : "");
+    // v2.12: この1問だけを解き直すボタン
+    const rb = document.createElement("button");
+    rb.className = "secondary";
+    rb.style.width = "100%";
+    rb.style.marginTop = ".4em";
+    rb.textContent = "解き直す";
+    rb.addEventListener("click", () => startWrongOneSession(r));
+    div.appendChild(rb);
     list.appendChild(div);
   });
 }
@@ -3414,6 +3516,7 @@ $("home-goto-report-guide").addEventListener("click", () => { renderReportGuideS
 $("rg-back-home").addEventListener("click", () => { renderHome(); showView("home"); });
 $("quiz-back-home").addEventListener("click", () => { renderHome(); showView("home"); });
 $("wrong-redo-btn").addEventListener("click", startRedoSession);
+$("wrong-practice-btn").addEventListener("click", startWrongPracticeSession);
 /* ---------- ドリル・予習ガイド ---------- */
 $("tempo-start").addEventListener("click", startTempoSession);
 $("drill-format-start").addEventListener("click", startFormatDrill);
@@ -3560,9 +3663,16 @@ function rqPrepare(item) {
     difficulty: 2, question: q.question, explanation: q.explanation || "",
     answer_text: q.answer_text || "", stock_id: "", choices: [], correct: -1 };
   if (q.format === "choice") {
-    const order = shuffleArr((q.choices || []).map((c, i) => i));
-    base.choices = order.map((i) => q.choices[i]);
-    base.correct = order.indexOf((q.choices || []).indexOf(q.answer_text));
+    const choices = q.choices || [];
+    // v2.12: 正解の保存形式は2種類ある。correct_index（数値）形式を優先し、
+    // 無い場合だけ answer_text を選択肢から探す（従来は answer_text 前提で、
+    // correct_index 形式の65問が全て不正解扱いになっていた）
+    let ci = (typeof q.correct_index === "number" && q.correct_index >= 0 && q.correct_index < choices.length)
+      ? q.correct_index : choices.indexOf(q.answer_text);
+    const order = shuffleArr(choices.map((c, i) => i));
+    base.choices = order.map((i) => choices[i]);
+    base.correct = order.indexOf(ci);
+    if (ci >= 0 && !base.answer_text) base.answer_text = choices[ci];
   }
   return base;
 }
@@ -3747,6 +3857,7 @@ async function askMusePhone() {
     : "コピーができなかったので、質問文を表示します。長押ししてコピーしてね。チャットは開きました。";
 }
 $("home-goto-rq").addEventListener("click", renderRqList);
+$("themes-goto-rq").addEventListener("click", renderRqList);
 $("home-goto-rg2").addEventListener("click", () => { renderReportGuideSubjects(); showView("reportguide"); });
 $("rq-back-home").addEventListener("click", () => { renderHome(); showView("home"); });
 $("quiz-muse-btn").addEventListener("click", askMusePhone);
@@ -4715,6 +4826,32 @@ function renderReportListIntoV210(repEl) {
           else openRqSet(r.subject, noV211);
         });
       }
+      // v2.13: 「次のレポート」の指定の付け外し（行タップの既存動作は壊さない）
+      if (noV211 != null) {
+        const designatedV213 = isDesignatedReportV213(r.subject, noV211);
+        if (designatedV213) {
+          div.style.outline = "2px solid #e65100";
+          const bodyEl2 = div.querySelector(".body");
+          if (bodyEl2) {
+            const badge = document.createElement("span");
+            badge.textContent = "📌 指定中 ";
+            badge.style.fontWeight = "bold";
+            bodyEl2.insertBefore(badge, bodyEl2.firstChild);
+          }
+        }
+        const desigBtn = document.createElement("button");
+        desigBtn.className = "secondary";
+        desigBtn.style.cssText = "margin-top:.4em;font-size:.9em";
+        desigBtn.textContent = designatedV213 ? "📌 指定中（タップで外す）" : "次にやるレポートに指定する";
+        desigBtn.addEventListener("click", async (ev) => {
+          ev.stopPropagation();
+          desigBtn.disabled = true;
+          await setNextReportV213(designatedV213 ? "" : r.subject, designatedV213 ? 0 : noV211);
+          renderReportListIntoV210(repEl);
+          renderNextReportCardV211();
+        });
+        div.appendChild(desigBtn);
+      }
       repEl.appendChild(div);
     });
   }
@@ -4854,6 +4991,33 @@ function openReportGuideV211(subject, no) {
   showView("reportguide");
   if (g) renderReportGuideDetail(g);
 }
+/* v2.13: 「次のレポート」の指定（user_settings.next_report_key＝"科目|番号"）。
+   保存は既存の saveRow の仕組みに合わせる：user_settings の既存ドキュメントの
+   sync_key を DB.docs から探し、DB.settings の行全体に next_report_key だけを
+   書き換えて saveRow("user_settings", syncKey, row) で送る（既存ドキュメントが
+   無ければ randHex(16) で新規キーを作る。PC側は自然キーテーブルとして
+   INSERT OR REPLACE で受ける）。 */
+function parseNextReportKeyV213() {
+  const key = String((DB.settings || {}).next_report_key || "");
+  const m = key.match(/^(.+)\|(\d+)$/);
+  return m ? { subject: m[1], no: Number(m[2]) } : null;
+}
+function isDesignatedReportV213(subject, no) {
+  const d = parseNextReportKeyV213();
+  return !!d && d.subject === subject && d.no === Number(no);
+}
+async function setNextReportV213(subject, no) {
+  let syncKey = null;
+  for (const [docId, d] of DB.docs) {
+    if (d.table === "user_settings") { syncKey = docId.slice(docId.indexOf("__") + 2); break; }
+  }
+  const row = Object.assign({}, DB.settings || {},
+    { next_report_key: (subject && no) ? (subject + "|" + no) : "" });
+  const ok = await saveRow("user_settings", syncKey || randHex(16), row);
+  if (!ok) toast("端末に控えたよ。つながったら送るね", true);
+  return ok;
+}
+
 /* 次に進める未理解レポート1件（科目は教科書の並び順、科目内は番号順） */
 function nextReportEntryV211() {
   const order = Object.keys((window.SSAI_THEMES && window.SSAI_THEMES.topics) || {});
@@ -4868,6 +5032,13 @@ function nextReportEntryV211() {
     const nb = reportNoOfV211(b.row);
     return (na == null ? 999 : na) - (nb == null ? 999 : nb);
   });
+  // v2.13: 指定があれば、その未完了レポートを最優先にする（完了済みなら無視）
+  const designatedV213 = parseNextReportKeyV213();
+  if (designatedV213) {
+    const hit = entries.find((e) => e.row.subject === designatedV213.subject
+      && reportNoOfV211(e.row) === designatedV213.no && !reportDoneV211(e.row));
+    if (hit) return hit;
+  }
   return entries.find((e) => !reportDoneV211(e.row)) || null;
 }
 /* そのレポートの問題を解いた記録があるか（レポート問題の attempts は
@@ -4917,6 +5088,26 @@ function renderNextReportCardV211() {
   const title = document.createElement("div");
   title.innerHTML = "<strong>次のレポート：" + esc(r.name || (r.subject + " レポート" + (no == null ? "" : no))) + "</strong>";
   card.appendChild(title);
+  // v2.13: 表示中のレポートが指定中なら印と「指定を外す」ボタンを付ける
+  if (no != null && isDesignatedReportV213(r.subject, no)) {
+    const desigRow = document.createElement("div");
+    desigRow.style.cssText = "margin-top:.3em";
+    const badge = document.createElement("span");
+    badge.textContent = "📌 指定中";
+    badge.style.fontWeight = "bold";
+    desigRow.appendChild(badge);
+    const clearBtn = document.createElement("button");
+    clearBtn.className = "secondary";
+    clearBtn.style.cssText = "margin-left:.6em;font-size:.9em";
+    clearBtn.textContent = "指定を外す";
+    clearBtn.addEventListener("click", async () => {
+      clearBtn.disabled = true;
+      await setNextReportV213("", 0);
+      renderNextReportCardV211();
+    });
+    desigRow.appendChild(clearBtn);
+    card.appendChild(desigRow);
+  }
   const stepLabels = ["ガイドを読む", "範囲の問題を解く", "理解したを付ける"];
   stepLabels.forEach((label, i) => {
     const n = i + 1;
