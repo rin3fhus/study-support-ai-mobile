@@ -374,6 +374,10 @@
     .v27-badge.st-untouched { background: #9aa3ad; }
     .v27-badge.st-doing { background: #e6a817; }
     .v27-badge.st-done { background: #2e9e4f; }
+    /* v2.18: 問題バッジ（レポート範囲／教科書の本文が必要） */
+    .badge-report-v218 { background: #e8f0fe; color: #1a56db; }
+    .badge-textbook-v218 { background: #fff4d6; color: #8a5a00; }
+    .qbadges-v218 { margin: .3em 0; }
     .theme-status-untouched-v27 { background: #f4f5f7; }
     .theme-status-doing-v27 { background: #fff8e1; }
     .theme-status-done-v27 { background: #f0fbf2; }
@@ -736,6 +740,7 @@
       <p class="muted"><span id="exam-progress"></span>　<span id="exam-timer"></span>　<span id="exam-run-subject"></span></p>
       <p class="muted">答え合わせは最後まで出ません。分からない問題は空けておいても大丈夫だよ。</p>
       <div class="qtext" id="exam-question"></div>
+      <div id="exam-badges-v218"></div>
       <div id="exam-choices"></div>
       <div id="exam-fillin" hidden>
         <label for="exam-fillin-input">答えを入力してね</label>
@@ -802,11 +807,12 @@
       <p class="muted">答え合わせは最後まで出ません。記述は、思ったことをそのまま書いてね（模範解答との照合は採点のあとだよ）。</p>
       <p class="muted" id="rexam-heading-v214"></p>
       <div class="qtext" id="rexam-question-v214"></div>
+      <div id="rexam-badges-v218"></div>
       <div id="rexam-choices-v214"></div>
       <div id="rexam-fillin-v214" hidden></div>
       <div id="rexam-essay-v214" hidden>
         <label for="rexam-essay-input-v214">答えを書いてね</label>
-        <textarea id="rexam-essay-input-v214" rows="5"></textarea>
+        <textarea id="rexam-essay-input-v214" autocomplete="off" rows="5"></textarea>
         <p class="muted" id="rexam-essay-hint-v214"></p>
       </div>
       <div class="exam-nav" id="rexam-nav-v214"></div>
@@ -1011,7 +1017,23 @@
 <script>
 "use strict";
 /* ============================================================
-   学習サポートAI（スマホ版）v2.16（暗記チェックの同期＋読解問題＋あとで解く／変な問題の報告）
+   学習サポートAI（スマホ版）v2.18（暗記チェックのレポート優先化＋バッジ表示）
+   v2.18: 柱3＋柱1: 暗記チェック（mcBuildItemsPhoneV20）を、レポートの
+   問題セット優先（choice はそのまま、fillin/extract/correction は選択式に
+   変換して最大8問、essay は除く）に変え、足りない分だけ従来のテーマ・
+   ストックで補う（ストックの fillin も選択式に変換）。
+   柱2＋柱4: 全問題に共通ヘルパー annotateQuestionV218 で report_badge と
+   needs_textbook（文言「📖 教科書の本文が必要」）を付け、クイズ・暗記
+   チェック・レポートの問題・模擬試験・レポート形式の模擬試験・漢字ドリル
+   （source は既存表示と二重にしない）で表示する。暗記チェックの見出しは
+   「{科目} レポート{番号} の暗記チェック」にした。
+   追加要望: 暗記チェックの途中再開（開始時に組み立てたセットと回答済みを
+   端末ローカルに控え、再開時は回答済みを飛ばして未回答の最初から進める。
+   出題・進行の両方で回答済みを自動で飛ばし、保存エラー時も次の未回答へ
+   進める導線を出す）＋暗記チェック専用の「わからない」ボタンを追加した。
+   v2.17: 問題パック第5弾（80問：文学国語63・体育17）と訂正ペア3問を
+   シードに追加（合計2,200問、data/seeds.js を再生成）。PC版 v0.9.37 と
+   同期する内容で、本体HTMLの機能変更は無い。
    v2.16: 柱A: 暗記チェックを、PC版 v0.9.36 と同期された予定
    （report_memory_checks）で動かすようにした。同期エントリが1件以上
    あれば同期版のリスト・実施・終了処理（次段階の作成はPC版と同じ規則）
@@ -1819,6 +1841,106 @@ async function addLater(subject, topic, question) {
   return saveRow("later_questions", randHex(16), row);
 }
 
+/* ================= v2.18: 共通バッジ付け（report_badge / needs_textbook） =================
+   needs_textbook 判定（PC版と同一ルール・機械的）:
+   1. レポート問題: format == 'extract' → true
+   2. シード問題: format == 'fillin' かつ answer_text（2文字以上）が同一科目の
+      extract 問題の answer_text に部分文字列として含まれる → true。
+      問題文に「抜き出」を含む問題（形式不問）→ true。
+      extract の answer_text 集合は SSAI_REPORT_QUESTIONS から実行時に構築する。
+   report_badge:
+   - レポート問題／レポート形式の模擬試験: 「レポート{report_no}」
+   - テーマの通常問題: SSAI_REPORT_TOPICS の逆引き。1件なら「レポート{n}の範囲」、
+     複数なら番号昇順に「レポート{n}・{m}の範囲」（最大3番号、超えたら末尾に「ほか」）、
+     引けないテーマは null（付けられない）。
+   - 漢字ドリル: data/kanji_drill.js の source をそのままバッジにする。 */
+const TEXTBOOK_BADGE_V218 = "📖 教科書の本文が必要";
+let _extractTextsCacheV218 = null;
+function extractAnswerTextsV218(subject) {
+  if (!_extractTextsCacheV218) {
+    _extractTextsCacheV218 = {};
+    (window.SSAI_REPORT_QUESTIONS || []).forEach((st) => {
+      const arr = _extractTextsCacheV218[st.subject] || (_extractTextsCacheV218[st.subject] = []);
+      (st.questions || []).forEach((q) => {
+        if (q.format === "extract" && q.answer_text) arr.push(q.answer_text);
+      });
+    });
+  }
+  return _extractTextsCacheV218[subject] || [];
+}
+function reportNosForTopicV218(subject, topic) {
+  const map = window.SSAI_REPORT_TOPICS || {};
+  const nos = [];
+  Object.keys(map).forEach((k) => {
+    const i = k.lastIndexOf("|");
+    if (i < 0) return;
+    if (k.slice(0, i) === subject && (map[k] || []).includes(topic)) nos.push(Number(k.slice(i + 1)));
+  });
+  return nos.sort((a, b) => a - b);
+}
+function annotateQuestionV218(q, opts) {
+  if (!q) return q;
+  opts = opts || {};
+  const kind = opts.kind || "";
+  const rawFormat = opts.raw_format || q.raw_format || q._orig_format || q.format || "";
+  const questionText = q.question || "";
+  let needs = false;
+  if (kind === "report" || kind === "rexam") {
+    if (rawFormat === "extract") needs = true;
+    if (questionText.includes("抜き出")) needs = true;
+  } else if (kind === "kanji") {
+    needs = false;
+  } else {
+    if (rawFormat === "fillin" && q.answer_text && String(q.answer_text).length >= 2) {
+      const ans = String(q.answer_text);
+      if (extractAnswerTextsV218(q.subject).some((t) => String(t).includes(ans))) needs = true;
+    }
+    if (questionText.includes("抜き出")) needs = true;
+    if (!needs) {
+      // 復習・間違い直しの控え（スナップショット）は元の形式を持たないので、
+      // レポート問題と問題文が一致するものは元の形式で判定し直す
+      const sets = (window.SSAI_REPORT_QUESTIONS || []).filter((st) => st.subject === q.subject);
+      for (const st of sets) {
+        const hit = (st.questions || []).find((x) => x.question === questionText);
+        if (hit && hit.format === "extract") { needs = true; break; }
+      }
+    }
+  }
+  q.needs_textbook = needs;
+  let badge = null;
+  if (kind === "kanji") {
+    badge = opts.source || null;
+  } else if (kind === "report" || kind === "rexam") {
+    const no = opts.report_no != null ? opts.report_no : q._report_no;
+    if (no != null) badge = "レポート" + no;
+  } else {
+    const m = /^レポート(\d+)$/.exec(q.topic || "");
+    if (m) {
+      badge = "レポート" + m[1];
+    } else if (q.subject && q.topic) {
+      const nos = reportNosForTopicV218(q.subject, q.topic);
+      if (nos.length === 1) badge = "レポート" + nos[0] + "の範囲";
+      else if (nos.length > 1) badge = "レポート" + nos.slice(0, 3).join("・") + (nos.length > 3 ? "・ほか" : "") + "の範囲";
+    }
+  }
+  q.report_badge = badge;
+  return q;
+}
+function questionBadgesHtmlV218(q) {
+  if (!q) return "";
+  if (q.report_badge === undefined && q.needs_textbook === undefined) annotateQuestionV218(q, {});
+  let html = "";
+  if (q.report_badge) html += " <span class='badge badge-report-v218'>" + esc(q.report_badge) + "</span>";
+  if (q.needs_textbook) html += " <span class='badge badge-textbook-v218'>" + esc(TEXTBOOK_BADGE_V218) + "</span>";
+  return html;
+}
+function questionBadgesElV218(q) {
+  const d = document.createElement("div");
+  d.className = "qbadges-v218";
+  d.innerHTML = questionBadgesHtmlV218(q);
+  return d;
+}
+
 /* ---------- 出題セッション（テーマ／復習／間違い直し共通） ---------- */
 let session = null; // {kind, items:[q], idx, score, answered}
 /* v1.2: 「出さない問題」（hidden_questions・PC版と同期）を除いたシード一覧 */
@@ -1827,7 +1949,7 @@ function visibleSeeds() {
 }
 function prepareFromSeed(seed) {
   const sh = shuffleChoices(seed.choices || [], seed.correct_index, seed.format);
-  return {
+  return annotateQuestionV218({
     subject: seed.subject, topic: seed.topic, format: seed.format,
     difficulty: seed.difficulty, question: seed.question,
     choices: sh.choices, correct: sh.correct,
@@ -1835,18 +1957,18 @@ function prepareFromSeed(seed) {
     concept: seed.concept || "",
     source: seed.source || "seed",
     stock_id: seed.id
-  };
+  }, { kind: "seed" });
 }
 function prepareFromSnapshot(subject, topic, format, difficulty, question,
                              choicesJson, correctIndex, answerText, explanation) {
   let choices = [];
   try { choices = JSON.parse(choicesJson || "[]"); } catch (e) { choices = []; }
   const sh = shuffleChoices(choices, correctIndex, format);
-  return {
+  return annotateQuestionV218({
     subject: subject, topic: topic, format: format, difficulty: difficulty,
     question: question, choices: sh.choices, correct: sh.correct,
     answer_text: answerText || "", explanation: explanation || ""
-  };
+  }, { kind: "seed" });
 }
 function startThemeSession(subject, topic) {
   const pool = visibleSeeds().filter((s) => s.subject === subject && s.topic === topic);
@@ -2089,12 +2211,33 @@ function beginSession(kind, items, label, tempoSec) {
   $("quiz-result").hidden = true;
   renderQuizItem();
 }
+/* v2.18 追加要望: 回答前の見出しにテーマ名を出さない（テーマ名自体が問題の
+   答えになることがあるため）。session.label にテーマ名が入る経路（テーマ別
+   セッション・形式ドリル・テーマ確認テスト）も含めて q.topic と一致する要素を
+   落とす。テーマ名は answerCurrent のフィードバック側で出す。 */
+function quizWhereTextV218(label, q) {
+  const parts = [];
+  const push = (s) => {
+    const v = String(s || "").trim();
+    if (v && v !== (q && q.topic) && !parts.includes(v)) parts.push(v);
+  };
+  String(label || "").split("｜").forEach(push);
+  // ラベル末尾に科目が既に含まれている場合（例:「形式ドリル：体育」）は足さない
+  if (q && q.subject && !parts.some((p) => p === q.subject || p.endsWith("：" + q.subject))) push(q.subject);
+  if (q && q.source === "gen") push("生成した問題（ストック生成）");
+  return parts.join("｜");
+}
+/* 回答後だけテーマ名を出すための断片。「レポート{番号}」はテーマ名ではなく
+   バッジ側で既に出ているので付けない。 */
+function quizTopicFeedbackHtmlV218(q) {
+  if (!q || !q.topic || /^レポート\d+$/.test(q.topic)) return "";
+  return "<br><span class='muted'>テーマ：" + esc(q.topic) + "</span>";
+}
 function renderQuizItem() {
   const q = session.items[session.idx];
   session.answered = false;
   $("quiz-count").textContent = (session.idx + 1) + "問目 / 全" + session.items.length + "問（あと" + (session.items.length - session.idx - 1) + "問）";
-  $("quiz-where").textContent = session.label + "｜" + q.subject + "｜" + q.topic
-    + (q.source === "gen" ? "｜生成した問題（ストック生成）" : "");
+  $("quiz-where").innerHTML = esc(quizWhereTextV218(session.label, q)) + questionBadgesHtmlV218(q);
   $("quiz-question").textContent = q.question;
   $("quiz-feedback").textContent = "";
   session.lastAnswer = null;
@@ -2166,6 +2309,7 @@ async function answerCurrent(selectedIndex, selectedText) {
     fb.innerHTML = "<span class='bad'>❌ 残念</span>" +
       (correctText ? "　正解は「" + esc(correctText) + "」だよ。" : "");
   }
+  fb.innerHTML += quizTopicFeedbackHtmlV218(q);
   const ex = $("quiz-explanation");
   ex.textContent = (q.explanation || "") + textbookLineV27(q);
   ex.hidden = !ex.textContent;
@@ -2240,7 +2384,7 @@ function attemptStatsByTopic() {
   return m;
 }
 
-/* ---------- ホーム：今日やる学習 ---------- */
+/* ---------- ホーム：今日やること ---------- */
 function computeRecommendations() {
   const THEMES = window.SSAI_THEMES;
   const stats = attemptStatsByTopic();
@@ -3137,6 +3281,8 @@ function renderExamRunItem() {
   $("exam-progress").textContent = (examRun.current + 1) + " / " + examRun.items.length + " 問";
   $("exam-run-subject").textContent = examRun.subject || "全科目ミックス";
   $("exam-question").textContent = q.question;
+  const examBadgesV218 = $("exam-badges-v218");
+  if (examBadgesV218) examBadgesV218.innerHTML = questionBadgesHtmlV218(q);
   $("exam-run-message").textContent = "";
   const isFillin = q.format === "fillin";
   $("exam-fillin").hidden = !isFillin;
@@ -3208,7 +3354,7 @@ async function submitExamRun(auto) {
     const yourText = q.format === "fillin" ? (r.selected_text || "（空欄）")
       : (r.selected_index >= 0 && q.choices[r.selected_index] != null
           ? q.choices[r.selected_index] : "（無回答）");
-    div.innerHTML = "<span class='badge'>" + esc(q.subject) + "｜" + esc(q.topic) + "</span> " +
+    div.innerHTML = "<span class='badge'>" + esc(q.subject) + "｜" + esc(q.topic) + "</span>" + questionBadgesHtmlV218(q) + " " +
       (r.is_correct ? "<span class='ok'>⭕ 正解</span>" : "<span class='bad'>❌ 不正解</span>") +
       "<div class='term' style='font-size:1em'>" + (i + 1) + ". " + esc(q.question) + "</div>" +
       "<div class='meaning'>あなたの答え：" + esc(yourText) + "<br>正解：" +
@@ -3933,6 +4079,9 @@ function rqPrepare(item) {
     format: q.format === "essay" ? "essay" : (q.format === "choice" ? "choice" : "fillin"),
     difficulty: 2, question: q.question, explanation: q.explanation || "",
     answer_text: q.answer_text || "", stock_id: "", choices: [], correct: -1 };
+  base._orig_format = q.format;
+  base._report_no = item.set.report_no;
+  annotateQuestionV218(base, { kind: "report", report_no: item.set.report_no, raw_format: q.format });
   if (q.format === "choice") {
     const choices = q.choices || [];
     // v2.12: 正解の保存形式は2種類ある。correct_index（数値）形式を優先し、
@@ -3970,6 +4119,7 @@ function renderRqItem() {
   qt.className = "qtext";
   qt.textContent = item.q.question;
   body.appendChild(qt);
+  body.appendChild(questionBadgesElV218(q));
   const fb = document.createElement("div");
   fb.id = "rq-feedback";
   body.appendChild(fb);
@@ -4010,7 +4160,7 @@ function renderRqItem() {
     });
   } else if (item.q.format === "essay") {
     const ta = document.createElement("textarea");
-    ta.rows = 5; ta.style.width = "100%";
+    ta.rows = 5; ta.style.width = "100%"; ta.setAttribute("autocomplete", "off");
     ta.placeholder = "ここに答えを書いてね" + (item.q.min_chars ? "（" + item.q.min_chars + "字以上" : "") +
       (item.q.ending ? "・文末は「" + item.q.ending + "」" : "") + "）";
     body.insertBefore(ta, fb);
@@ -4491,38 +4641,230 @@ function renderMemoryCheckListSyncV216(entries) {
    組み立て、mcStateV20 に syncKey と元の row を持たせて
    renderMcQuestionPhoneV20 の流れで解けるようにする。 */
 function startMemoryCheckSyncV216(entry) {
-  const items = mcBuildItemsPhoneV20(entry.subject, entry.report_no);
   const msg = $("mc-message");
-  if (items.length < 1) { if (msg) msg.textContent = "このレポートの範囲の作り置き問題が、今は出し切っています。"; return; }
   mcStateV20 = { key: entry.key, syncKey: entry.key, row: entry.row,
     subject: entry.subject, report_no: entry.report_no, stage: entry.stage,
-    items, pos: 0, correct: 0, answered: false };
+    progressKey: entry.key, items: [], pos: 0, correct: 0, answered: false };
+  // v2.18 追加要望（再開）: 回答済みを特定し、未回答の最初から始める
+  mcResumeSetupV218(mcStateV20);
+  if (mcStateV20.items.length < 1) { mcStateV20 = null; if (msg) msg.textContent = "このレポートの範囲の作り置き問題が、今は出し切っています。"; return; }
   $("mc-list").innerHTML = "";
   renderMcQuestionPhoneV20();
 }
+/* v2.18: 暗記チェック用の選択肢の材料プール。同じレポートセット内の他の
+   問題の answer_text と、同じ科目のシード fillin の answer_text を集める。 */
+function mcChoicePoolV218(subject, reportNo) {
+  const pool = [];
+  const seen = new Set();
+  const push = (t) => {
+    const v = String(t || "").trim();
+    if (!v || seen.has(v)) return;
+    seen.add(v);
+    pool.push(v);
+  };
+  const st = (window.SSAI_REPORT_QUESTIONS || []).find((x) => x.subject === subject && Number(x.report_no) === Number(reportNo));
+  if (st) (st.questions || []).forEach((q) => push(q.answer_text));
+  visibleSeeds().filter((sd) => sd.subject === subject && sd.format === "fillin").forEach((sd) => push(sd.answer_text));
+  return pool;
+}
+/* v2.18: fillin 系の問題を、正解＋紛らわしい選択肢で最大4択の選択式に変換する。
+   正解と同一・空・重複の選択肢は除き、正解以外の選択肢が1つも作れない場合は
+   null を返して出題しない。変換後も recordAnswer の記録形式（format/choices/
+   correct/answer_text/topic）は既存の選択問題と同じ形を保つ。 */
+function mcToChoiceV218(prepared, pool) {
+  if (!prepared) return null;
+  if (prepared.format === "choice") return prepared;
+  const ans = String(prepared.answer_text || "").trim();
+  if (!ans) return null;
+  const distractors = shuffleArr((pool || []).filter((t) => t !== ans)).slice(0, 3);
+  if (!distractors.length) return null;
+  const choices = shuffleArr([ans].concat(distractors));
+  return Object.assign({}, prepared, {
+    format: "choice", choices: choices, correct: choices.indexOf(ans), _converted_v218: true
+  });
+}
+/* v2.18 追加要望: 問題文の同一視用の正規化（normalizeText があればそれを使う） */
+function mcNormQV218(s) {
+  return typeof normalizeText === "function"
+    ? normalizeText(s)
+    : String(s || "").replace(/\s+/g, "").toLowerCase();
+}
+/* v2.18 追加要望: 「他のレポートの暗記チェックで解いた問題」の判定材料。
+   attempts の記録形式には暗記チェック由来を示す印が無い（暗記チェックの
+   回答も recordAnswer が exam_session_id 空で記録する）ため、判別できる
+   範囲として、同じ科目の回答履歴全般から問題文の一致で拾う。
+   ただし topic が「レポート{自レポート番号}」の記録は、そのレポート自身の
+   問題を解いた記録なので対象から除く。他レポートの「レポート{番号}」の
+   記録と、テーマ名が topic の記録（他レポートの暗記チェックのストック
+   補充分を含むが、通常クイズ等の記録と切り分けられない）は対象にする。
+   戻り値: 正規化した問題文の Set */
+function mcSolvedElsewhereV218(subject, reportNo) {
+  const solved = new Set();
+  (DB.attempts || []).forEach((a) => {
+    const row = a && a.row ? a.row : null;
+    if (!row || row.subject !== subject || !row.question) return;
+    const m = /^レポート(\d+)$/.exec(String(row.topic || ""));
+    if (m && Number(m[1]) === Number(reportNo)) return;
+    solved.add(mcNormQV218(row.question));
+  });
+  return solved;
+}
+/* v2.18 追加要望（再開）: 暗記チェックを途中で閉じても、次に開いたときに
+   回答済みの問題を飛ばして、未回答の最初の問題から再開できるようにする。
+   - 開始時に組み立てた問題セットと回答済みの問題は、端末ローカル
+     （localStorage）に控える。組み立ては shuffle を含み順序が再現できない
+     ため、再開時は控えたセットをそのまま使う（決定的に再現できる）。
+   - 控えが無い場合（この対応より前に答えた分など）は、attempts の記録と
+     突き合わせる。attempts には暗記チェック由来を示す印が無いため、
+     科目・topic・問題文が一致する回答を「このチェックで回答済み」と
+     みなす（通常のクイズ等で同じ問題を解いた記録も拾う場合がある）。
+   - 進む場面でも renderMcQuestionPhoneV20 が回答済みを自動で飛ばすので、
+     回答済みの問題が再び出題されて詰まることはない。 */
+const MC_PROGRESS_KEY_V218 = "ssai_mc_progress_v218";
+function mcProgressLoadV218() {
+  try { return JSON.parse(localStorage.getItem(MC_PROGRESS_KEY_V218) || "{}") || {}; }
+  catch (e) { return {}; }
+}
+function mcProgressIdV218(checkKey, stage) { return String(checkKey || "") + "@" + (Number(stage) || 0); }
+function mcGetProgressV218(checkKey, stage) {
+  const p = mcProgressLoadV218()[mcProgressIdV218(checkKey, stage)];
+  if (!p || !Array.isArray(p.items) || !p.items.length) return null;
+  return p;
+}
+function mcSaveProgressV218(st) {
+  if (!st || !st.progressKey) return;
+  try {
+    const m = mcProgressLoadV218();
+    m[mcProgressIdV218(st.progressKey, st.stage)] = {
+      subject: st.subject, report_no: st.report_no, stage: st.stage,
+      items: st.items, answered: [...(st.answeredSet || [])], correct: st.correct || 0
+    };
+    localStorage.setItem(MC_PROGRESS_KEY_V218, JSON.stringify(m));
+  } catch (e) {}
+}
+function mcClearProgressV218(st) {
+  if (!st || !st.progressKey) return;
+  try {
+    const m = mcProgressLoadV218();
+    delete m[mcProgressIdV218(st.progressKey, st.stage)];
+    localStorage.setItem(MC_PROGRESS_KEY_V218, JSON.stringify(m));
+  } catch (e) {}
+}
+/* attempts との突き合わせで、items のうち回答済みのものを特定する。
+   同じ問題に複数の記録がある場合は、最後の記録の正誤を正解数に使う。
+   戻り値: { answered: Set（正規化した問題文）, correct: 正解だった数 } */
+function mcAnsweredFromAttemptsV218(items) {
+  const answered = new Set();
+  let correct = 0;
+  (items || []).forEach((it) => {
+    const key = mcNormQV218(it.question);
+    let latest = null;
+    (DB.attempts || []).forEach((a) => {
+      const row = a && a.row ? a.row : null;
+      if (!row || row.subject !== it.subject || row.topic !== it.topic || !row.question) return;
+      if (mcNormQV218(row.question) !== key) return;
+      if (!latest || (row.created_at || 0) >= (latest.created_at || 0)) latest = row;
+    });
+    if (latest) { answered.add(key); if (Number(latest.is_correct)) correct++; }
+  });
+  return { answered: answered, correct: correct };
+}
+/* 開始時の共通処理: 控えがあればそのセットで再開し、無ければ組み立てて
+   attempts と突き合わせる。どちらの場合も pos を未回答の最初の位置に
+   合わせ、開始時点のセットと回答済みを控えに保存する。 */
+function mcResumeSetupV218(st) {
+  const prog = mcGetProgressV218(st.progressKey, st.stage);
+  let answered = new Set(), correct = 0;
+  if (prog && prog.subject === st.subject && Number(prog.report_no) === Number(st.report_no)) {
+    st.items = prog.items;
+    answered = new Set(prog.answered || []);
+    correct = Number(prog.correct) || 0;
+  } else {
+    st.items = mcBuildItemsPhoneV20(st.subject, st.report_no);
+    const det = mcAnsweredFromAttemptsV218(st.items);
+    answered = det.answered; correct = det.correct;
+  }
+  st.answeredSet = answered;
+  st.correct = correct;
+  st.answeredCount = st.items.filter((it) => answered.has(mcNormQV218(it.question))).length;
+  st.resumed = st.answeredCount > 0;
+  st.pos = 0;
+  while (st.pos < st.items.length && answered.has(mcNormQV218(st.items[st.pos].question))) st.pos++;
+  if (st.items.length) mcSaveProgressV218(st);
+  return st;
+}
+/* 全問回答済みで「終わりにする（完了）」だけが残っているときの画面 */
+function mcRenderAllAnsweredV218() {
+  const body = $("mc-body");
+  const st = mcStateV20;
+  if (!body || !st) return;
+  body.innerHTML = "";
+  const p = document.createElement("p");
+  p.innerHTML = "<strong>前回の続きから：全" + st.items.length + "問とも回答済みだよ。</strong>";
+  body.appendChild(p);
+  const note = document.createElement("p");
+  note.className = "muted";
+  note.textContent = "あとは「終わりにする（完了）」を押すだけだよ。";
+  body.appendChild(note);
+  const b = document.createElement("button");
+  b.className = "primary";
+  b.textContent = "終わりにする（完了）";
+  b.addEventListener("click", () => finishMemoryCheckPhoneV20());
+  body.appendChild(b);
+}
+/* v2.18 柱3＋柱1: 暗記チェックの組み立て。
+   第1優先: そのレポートの問題セット（choice はそのまま、fillin/extract/
+   correction は選択式に変換、essay は除く）から最大8問。
+   第2優先: 足りない分を従来のテーマ・ストックで補い、ストックの fillin も
+   選択式に変換する。記録は従来どおり recordAnswer（レポート問題は topic が
+   「レポート{番号}」、ストックはテーマ名）で付ける。
+   v2.18 追加要望: ストック補充分では、他のレポートの暗記チェックで解いた
+   問題と同一視できるものを候補の後ろへ回す（未出題の代替が足りる間は
+   使われず、代替が無いときだけ後ろから使う）。 */
 function mcBuildItemsPhoneV20(subject, reportNo) {
-  const entry = (DB.reportList || []).find((e) => e.row.subject === subject && Number(e.row.report_no) === Number(reportNo));
-  const topics = entry ? (entry.row.topics || []) : [];
-  const pool = visibleSeeds().filter((s) => s.subject === subject && topics.includes(s.topic));
-  const fillin = shuffleArr(pool.filter((s) => s.format === "fillin"));
-  const choice = shuffleArr(pool.filter((s) => s.format === "choice"));
-  let items = fillin.concat(choice).slice(0, 8).map(prepareFromSeed);
-  if (items.length < 3) {
-    const st = (window.SSAI_REPORT_QUESTIONS || []).find((x) => x.subject === subject && Number(x.report_no) === Number(reportNo));
-    if (st) {
-      const extra = (st.questions || []).filter((q) => q.format === "fillin" || q.format === "choice")
-        .map((q) => rqPrepare({ set: st, q }));
-      items = items.concat(extra).slice(0, 8);
+  const items = [];
+  const pool = mcChoicePoolV218(subject, reportNo);
+  const st = (window.SSAI_REPORT_QUESTIONS || []).find((x) => x.subject === subject && Number(x.report_no) === Number(reportNo));
+  if (st) {
+    const raws = shuffleArr((st.questions || []).filter((q) => q.format !== "essay"));
+    for (const raw of raws) {
+      if (items.length >= 8) break;
+      let item = null;
+      if (raw.format === "choice") item = rqPrepare({ set: st, q: raw });
+      else if (raw.format === "fillin" || raw.format === "extract" || raw.format === "correction") {
+        item = mcToChoiceV218(rqPrepare({ set: st, q: raw }), pool);
+      }
+      if (item) items.push(item);
+    }
+  }
+  if (items.length < 8) {
+    const entry = (DB.reportList || []).find((e) => e.row.subject === subject && Number(e.row.report_no) === Number(reportNo));
+    const topics = entry ? (entry.row.topics || []) : [];
+    const stock = visibleSeeds().filter((sd) => sd.subject === subject && topics.includes(sd.topic));
+    const seenQ = new Set(items.map((i) => i.question));
+    const shuffled = shuffleArr(stock.filter((sd) => sd.format === "fillin"))
+      .concat(shuffleArr(stock.filter((sd) => sd.format === "choice")));
+    // v2.18 追加要望: 解いた問題と同一視できるストックは候補の後ろへ回す
+    const solvedElsewhere = mcSolvedElsewhereV218(subject, reportNo);
+    const ordered = shuffled.filter((sd) => !solvedElsewhere.has(mcNormQV218(sd.question)))
+      .concat(shuffled.filter((sd) => solvedElsewhere.has(mcNormQV218(sd.question))));
+    for (const seed of ordered) {
+      if (items.length >= 8) break;
+      if (seenQ.has(seed.question)) continue;
+      const prepared = prepareFromSeed(seed);
+      const item = seed.format === "fillin" ? mcToChoiceV218(prepared, pool) : prepared;
+      if (item) { items.push(item); seenQ.add(seed.question); }
     }
   }
   return items;
 }
 let mcStateV20 = null;
 function startMemoryCheckPhoneV20(entry) {
-  const items = mcBuildItemsPhoneV20(entry.subject, entry.report_no);
   const msg = $("mc-message");
-  if (items.length < 1) { if (msg) msg.textContent = "このレポートの範囲の作り置き問題が、今は出し切っています。"; return; }
-  mcStateV20 = { key: entry.key, subject: entry.subject, report_no: entry.report_no, stage: entry.stage, items, pos: 0, correct: 0, answered: false };
+  mcStateV20 = { key: entry.key, subject: entry.subject, report_no: entry.report_no, stage: entry.stage, progressKey: entry.key, items: [], pos: 0, correct: 0, answered: false };
+  // v2.18 追加要望（再開）: 回答済みを特定し、未回答の最初から始める
+  mcResumeSetupV218(mcStateV20);
+  if (mcStateV20.items.length < 1) { mcStateV20 = null; if (msg) msg.textContent = "このレポートの範囲の作り置き問題が、今は出し切っています。"; return; }
   $("mc-list").innerHTML = "";
   renderMcQuestionPhoneV20();
 }
@@ -4530,26 +4872,68 @@ function renderMcQuestionPhoneV20() {
   const body = $("mc-body");
   const st = mcStateV20;
   if (!body || !st) return;
+  // v2.18 追加要望（再開）: 回答済みの問題は出題の場面でも自動で飛ばす。
+  // 全部回答済みなら、完了だけが残っている画面を出す。
+  if (st.answeredSet) {
+    while (st.pos < st.items.length && st.answeredSet.has(mcNormQV218(st.items[st.pos].question))) st.pos++;
+    if (st.pos >= st.items.length) { mcRenderAllAnsweredV218(); return; }
+  }
   const item = st.items[st.pos];
   st.answered = false;
   body.innerHTML = "";
   const prog = document.createElement("p");
   prog.className = "muted";
-  prog.textContent = "暗記チェック：" + st.subject + " レポート" + st.report_no + "（" + (st.pos + 1) + "問目 / 全" + st.items.length + "問・あと" + (st.items.length - st.pos - 1) + "問）";
+  // v2.18 追加要望: 見出しは「{科目} レポート{番号} の暗記チェック」の形だけにし、
+  // テーマ名（item.topic）は回答前には出さない（フィードバック側で出す）。
+  prog.textContent = st.subject + " レポート" + st.report_no + " の暗記チェック（" + (st.pos + 1) + "問目 / 全" + st.items.length + "問・あと" + (st.items.length - st.pos - 1) + "問）";
   body.appendChild(prog);
+  // v2.18 追加要望（再開）: 続きから始めたときは、そのことが分かる表示を出す
+  if (st.resumed) {
+    const resumeNote = document.createElement("p");
+    resumeNote.className = "muted";
+    resumeNote.textContent = "🔁 前回の続きから（" + (st.pos + 1) + "問目から・残り" + (st.items.length - (st.answeredCount || 0)) + "問）";
+    body.appendChild(resumeNote);
+  }
   const qt = document.createElement("div");
   qt.className = "qtext";
   qt.textContent = item.question;
   body.appendChild(qt);
+  body.appendChild(questionBadgesElV218(item));
   const fb = document.createElement("div");
   body.appendChild(fb);
   const finish = async (selIdx, selText, correct) => {
     if (st.answered) return;
     st.answered = true;
+    let saveErr = null;
+    try { await recordAnswer(item, selIdx, selText, correct, null, ""); } catch (e) { saveErr = e; }
+    // v2.18 追加要望（再開）: 答えた問題は回答済みとして控えにも残す
+    // （閉じて開き直しても、この問題は二度と出題されない）。
+    if (st.answeredSet) {
+      st.answeredSet.add(mcNormQV218(item.question));
+      st.answeredCount = (st.answeredCount || 0) + 1;
+    }
+    if (saveErr) {
+      // 回答済みの問題で保存がエラーになっても画面が詰まらないよう、
+      // エラー表示で止めず、次の未回答の問題へ進む導線を出す。
+      try { mcSaveProgressV218(st); } catch (e) {}
+      fb.innerHTML = "<p>この問題は、回答済みとして記録されていたみたいだよ。</p>";
+      const skipBtn = document.createElement("button");
+      skipBtn.className = "primary";
+      skipBtn.textContent = "次の未回答の問題へ進む";
+      skipBtn.addEventListener("click", () => {
+        st.pos++;
+        if (st.pos < st.items.length) renderMcQuestionPhoneV20(); else finishMemoryCheckPhoneV20();
+      });
+      fb.appendChild(skipBtn);
+      return;
+    }
     if (correct) st.correct++;
-    try { await recordAnswer(item, selIdx, selText, correct, null, ""); } catch (e) {}
+    try { mcSaveProgressV218(st); } catch (e) {}
     const ansText = item.format === "choice" ? (item.choices[item.correct] || "") : (item.answer_text || "");
     fb.innerHTML = "<p><strong>" + (correct ? "⭕ 正解！" : "❌ 不正解") + "</strong></p><p>答え：" + esc(ansText) + "</p>" +
+      /* v2.18 追加要望: テーマ名は回答前の見出しには出さず、答えた後のここで出す
+         （レポート問題の topic は「レポート{番号}」でテーマ名ではないので除く） */
+      (item.topic && !/^レポート\d+$/.test(item.topic) ? "<p class='muted'>テーマ：" + esc(item.topic) + "</p>" : "") +
       (item.explanation ? "<p class='muted'>" + esc(item.explanation) + "</p>" : "");
     const next = document.createElement("button");
     next.className = "primary";
@@ -4571,7 +4955,7 @@ function renderMcQuestionPhoneV20() {
     });
   } else {
     const input = document.createElement("input");
-    input.type = "text";
+    input.type = "text"; input.setAttribute("autocomplete", "off");
     input.placeholder = "答えを入力";
     body.appendChild(input);
     const b = document.createElement("button");
@@ -4580,6 +4964,14 @@ function renderMcQuestionPhoneV20() {
     b.addEventListener("click", () => finish(-1, input.value, normalizeText(input.value) === normalizeText(item.answer_text || "")));
     body.appendChild(b);
   }
+  // v2.18 追加要望: 「わからない」ボタン（暗記チェックのみ・両形式共通）。
+  // 不正解と全く同じ記録経路（recordAnswer）で記録し、押した後は通常の
+  // 不正解時と同じく正解と解説を表示して、次の問題へ進めるようにする。
+  const dontKnow = document.createElement("button");
+  dontKnow.className = "choice";
+  dontKnow.textContent = "わからない";
+  dontKnow.addEventListener("click", () => finish(-1, "わからない", false));
+  body.appendChild(dontKnow);
 }
 async function finishMemoryCheckPhoneV20() {
   const st = mcStateV20;
@@ -4604,6 +4996,7 @@ async function finishMemoryCheckPhoneV20() {
       (nextDue ? "<p class='muted'>次回は " + nextDue + " ごろだよ。</p>"
                : "<p class='muted'>このレポートの暗記チェックは、全部の段階が終わったよ。</p>") +
       (ok ? "" : "<p class='muted'>通信できなかったので、記録はこの端末に控えたよ。つながったら自動で送るね。</p>");
+    mcClearProgressV218(st);
     mcStateV20 = null;
     return;
   }
@@ -4616,6 +5009,7 @@ async function finishMemoryCheckPhoneV20() {
   mcSaveV20(m);
   if (body) body.innerHTML = "<p><strong>暗記チェック終わり：" + st.correct + " / " + st.items.length + " 問正解。お疲れさま。</strong></p>" +
     "<p class='muted'>次回は " + nextDue + " ごろだよ。</p>";
+  mcClearProgressV218(st);
   mcStateV20 = null;
 }
 
@@ -5760,9 +6154,14 @@ function renderRexamRunItemV214() {
   const ans = rexamRunV214.answers[rexamRunV214.current];
   $("rexam-progress-v214").textContent = (rexamRunV214.current + 1) + " / " + rexamRunV214.items.length +
     " 問（" + q.points + "点）";
-  $("rexam-run-title-v214").textContent = rexamRunV214.title;
+  // v2.18 追加要望: 実施画面のタイトルにセットの題名（作品名・範囲名など
+  // テーマ名に近い文字列を含む）を使わず、「{科目} レポート{番号}」だけにする。
+  // セットの題名は選択画面（rexam-set-info-v214）側では従来どおり表示する。
+  $("rexam-run-title-v214").textContent = rexamRunV214.subject + " レポート" + rexamRunV214.reportNo;
   $("rexam-heading-v214").textContent = q.heading || "";
   $("rexam-question-v214").textContent = q.question;
+  const rexamBadgesV218 = $("rexam-badges-v218");
+  if (rexamBadgesV218) rexamBadgesV218.innerHTML = questionBadgesHtmlV218(q);
   $("rexam-run-message-v214").textContent = "";
   const box = $("rexam-choices-v214");
   box.innerHTML = "";
@@ -5961,7 +6360,7 @@ function renderRexamResultV214(finalized) {
       ? (ans.selected_index >= 0 ? (q.choices[ans.selected_index] || "") : "（無回答）")
       : (ans.answer_text || "（無回答）");
     div.innerHTML = "<span class='badge'>" + esc(q.subject) + "｜" + esc(q.topic) + "｜" +
-      esc(REXAM_FORMAT_LABELS_V214[q.raw_format] || q.raw_format) + " " + q.points + "点</span> " + mark +
+      esc(REXAM_FORMAT_LABELS_V214[q.raw_format] || q.raw_format) + " " + q.points + "点</span>" + questionBadgesHtmlV218(q) + " " + mark +
       "<div class='term' style='font-size:1em'>" + (i + 1) + ". " + esc(q.question) + "</div>" +
       "<div class='meaning'>あなたの答え：" + esc(yourText) + "<br>正解・模範解答：<strong>" +
       esc(correctText) + "</strong></div>" +
@@ -6096,14 +6495,16 @@ function kanjiQuestionTextV214(item) {
   return "「" + (item.phrase || "") + "」の「" + (item.target || "") + "」の読みを平仮名で答えなさい。";
 }
 function kanjiPrepareV214(item) {
-  return {
+  // v2.18: report_badge は source をそのまま使う。serveKanjiV214 の先頭行で
+  // source を既に表示しているので、バッジ要素は追加せず二重表示にしない。
+  return annotateQuestionV218({
     subject: kanjiSubjectV214(item), topic: "漢字の読み", format: "fillin", difficulty: 1,
     question: kanjiQuestionTextV214(item), choices: [], correct: -1,
     answer_text: item.reading || "",
     explanation: "「" + (item.phrase || "") + "」の「" + (item.target || "") + "」は「" +
       (item.reading || "") + "」と読みます。",
     concept: "kanji-drill"
-  };
+  }, { kind: "kanji", source: item.source || null });
 }
 function kanjiAttemptsV214() {
   return (DB.attempts || []).filter((a) => a.row.topic === "漢字の読み");
