@@ -172,7 +172,7 @@
     </div>
   </section>
 
-  <!-- ホーム：今日やる学習 -->
+  <!-- ホーム：今日やること -->
   <section id="view-home" hidden>
     <!-- v2.10: 機能検索（ホームの上の方だけに置く） -->
     <div class="panel">
@@ -191,24 +191,18 @@
         <button class="secondary grow" id="home-goto-rg2">📖 理解ガイド</button>
       </div>
     </div>
+    <div class="panel">
+      <h2>今日やること（最大3件）</h2>
+      <p class="muted" id="today-progress"></p>
+      <div id="today-list"></div>
+      <p class="muted" id="today-empty" hidden>今日の分は全部できたよ。お疲れさま。</p>
+    </div>
     <!-- v2.6（第1弾-3・第1弾-2）: 試験までの日数と科目別円グラフ -->
     <div class="panel">
       <h2>🏁 試験まで</h2>
       <p id="home-countdown-v26"></p>
       <h3>科目ごとの進み具合（レポート理解）</h3>
       <div id="home-donuts-v26" class="donut-row-v26"></div>
-    </div>
-    <!-- v2.6（第1弾-4）: 今日はここまで宣言（端末ローカル） -->
-    <div class="panel">
-      <h2>🏁 今日はここまで宣言</h2>
-      <p class="muted">今日の勉強の区切りを、自分で宣言して記録するカードだよ（この端末に保存されるよ）。</p>
-      <div id="home-finish-v26"></div>
-    </div>
-    <div class="panel">
-      <h2>今日やる学習</h2>
-      <p class="muted" id="today-progress"></p>
-      <div id="today-list"></div>
-      <p class="muted" id="today-empty" hidden>今日の分は全部できたよ。お疲れさま。</p>
     </div>
     <div class="panel foldable" data-fold-store="ssai_m_home_folds" data-fold-key="m-mimi" data-fold-title="ミミからのおすすめ" data-fold-default="open">
       <h2>ミミからのおすすめ</h2>
@@ -219,6 +213,11 @@
         <p id="mimi-one-reason-v27" class="muted"></p>
         <button class="primary" id="mimi-one-start-v27" style="width:100%">このテーマを始める</button>
       </div>
+    </div>
+    <div class="panel foldable" id="report-review-panel" data-fold-store="ssai_m_home_folds" data-fold-key="m-review" data-fold-title="🔁 レポートの解き直し予定" data-fold-default="open" hidden>
+      <h2>🔁 レポートの解き直し予定</h2>
+      <p class="muted">理解したレポートを、間をあけて解き直す予定だよ（パソコン版と同期しているよ）。</p>
+      <div id="report-review-list"></div>
     </div>
     <!-- v2.7（第4弾-7）: 1日の終わりの1行振り返り（端末ローカル） -->
     <div class="panel">
@@ -231,35 +230,42 @@
       <p class="muted" id="reflection-msg-v27"></p>
       <div id="reflection-list-v27"></div>
     </div>
-    <div class="panel foldable" id="report-review-panel" data-fold-store="ssai_m_home_folds" data-fold-key="m-review" data-fold-title="🔁 レポートの解き直し予定" data-fold-default="open" hidden>
-      <h2>🔁 レポートの解き直し予定</h2>
-      <p class="muted">理解したレポートを、間をあけて解き直す予定だよ（パソコン版と同期しているよ）。</p>
-      <div id="report-review-list"></div>
+    <!-- v2.6（第1弾-4）: 今日はここまで宣言（端末ローカル） -->
+    <div class="panel">
+      <h2>🏁 今日はここまで宣言</h2>
+      <p class="muted">今日の勉強の区切りを、自分で宣言して記録するカードだよ（この端末に保存されるよ）。</p>
+      <div id="home-finish-v26"></div>
     </div>
     <div class="panel foldable" data-fold-store="ssai_m_home_folds" data-fold-key="m-more" data-fold-title="もっと使う" data-fold-default="closed">
       <h2>もっと使う</h2>
+      <h3>📝 レポートを進める</h3>
       <div class="row">
-        <button class="secondary grow" id="home-goto-plan">🗓️ 学習プラン</button>
-        <button class="secondary grow" id="home-goto-exam">📝 模擬試験</button>
+        <button class="secondary grow" id="home-goto-studyplan">🗓️ 学習計画</button>
+        <button class="secondary grow" id="home-goto-plan">🗓️ 試験プラン</button>
       </div>
       <div class="row" style="margin-top:.5em">
-        <button class="secondary grow" id="home-goto-notes">⭐ ノート・お気に入り</button>
         <button class="secondary grow" id="home-goto-report-guide">📖 レポート理解ガイド</button>
       </div>
       <div class="row" style="margin-top:.5em">
-        <button class="secondary grow" id="home-goto-studyplan">🗓️ 学習計画</button>
-        <button class="secondary grow" id="home-goto-subjectreview">📚 科目総復習</button>
+        <button class="secondary grow" id="home-goto-reading-v216">📚 読解問題</button>
       </div>
-      <div class="row" style="margin-top:.5em">
+      <h3>🔁 覚える・復習する</h3>
+      <div class="row">
+        <button class="secondary grow" id="home-goto-subjectreview">📚 科目総復習</button>
         <button class="secondary grow" id="home-goto-memorycheck">🧠 暗記チェック</button>
       </div>
       <div class="row" style="margin-top:.5em">
         <button class="secondary grow" id="home-goto-weakdrill">🎯 弱点ドリル</button>
-      </div>
-      <!-- v2.14 柱A: レポート形式の模擬試験と漢字ドリルへの入り口 -->
-      <div class="row" style="margin-top:.5em">
-        <button class="secondary grow" id="home-goto-reportexam-v214">📝 レポート形式の模擬試験</button>
         <button class="secondary grow" id="home-goto-kanji-v214">🖌️ 漢字ドリル</button>
+      </div>
+      <h3>📋 力試し</h3>
+      <div class="row">
+        <button class="secondary grow" id="home-goto-exam">📝 模擬試験</button>
+        <button class="secondary grow" id="home-goto-reportexam-v214">📝 レポート形式の模擬試験</button>
+      </div>
+      <h3>📊 記録と道具</h3>
+      <div class="row">
+        <button class="secondary grow" id="home-goto-notes">⭐ ノート・お気に入り</button>
       </div>
       <p class="muted" id="home-memory-due"></p>
     </div>
@@ -339,7 +345,7 @@
     </div>
   </section>
 
-  <!-- 暗記チェック（v2.0: PC版 v0.9.16・スマホ版ローカル） -->
+  <!-- 暗記チェック（v2.0: PC版 v0.9.16／v2.16: PC版と同期） -->
   <section id="view-memorycheck" hidden>
     <div class="panel">
       <h2>🧠 暗記チェック</h2>
@@ -522,6 +528,9 @@
         </div>
         <div class="row" style="margin-top:.5em">
           <button class="secondary grow" id="quiz-hide-btn">🚫 この問題を出さない（学校と合っていない等）</button>
+        </div>
+        <div class="row" style="margin-top:.5em">
+          <button class="secondary grow" id="quiz-report-btn">⚠️ 変な問題として報告</button>
         </div>
       </details>
       <p class="muted" id="quiz-save-note"></p>
@@ -860,12 +869,25 @@
       </div>
     </div>
   </section>
+  <!-- ===== v2.16 柱B：読解問題 ===== -->
+  <section id="view-reading" hidden>
+    <div class="panel">
+      <h2>📚 読解問題</h2>
+      <p class="muted">文章を読んで、問題に答える練習だよ。文章はアプリの自作文章と、パブリックドメイン作品の抜粋だよ。</p>
+      <div id="reading-list-v216"></div>
+      <div id="reading-body-v216"></div>
+      <div class="row" style="margin-top:.8em">
+        <button class="secondary grow" id="reading-back-home-v216">🏠 ホームへ</button>
+      </div>
+    </div>
+  </section>
+
   <!-- ===== v2.14 柱A ここまで：画面の追加 ===== -->
 
-  <!-- 学習プラン（閲覧のみ） -->
+  <!-- 試験プラン（閲覧のみ。旧・学習プラン） -->
   <section id="view-plan" hidden>
     <div class="panel">
-      <h2>学習プラン</h2>
+      <h2>試験プラン</h2>
       <div id="plan-summary"></div>
     </div>
     <div class="panel">
@@ -981,13 +1003,31 @@
 <script src="data/report_topics.js"></script>
 <!-- v2.14 柱A: 漢字ドリル用データ（tools/extract_data.py が生成） -->
 <script src="data/kanji_drill.js"></script>
+<!-- v2.16 柱B: 読解問題用データ（tools/extract_data.py が生成） -->
+<script src="data/reading.js"></script>
 <script src="data/yoten_cards.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script>
 "use strict";
 /* ============================================================
-   学習サポートAI（スマホ版）v2.14（レポート形式の模擬試験＋漢字ドリル＋記録のレポート中心化＋決めた計画）
+   学習サポートAI（スマホ版）v2.16（暗記チェックの同期＋読解問題＋あとで解く／変な問題の報告）
+   v2.16: 柱A: 暗記チェックを、PC版 v0.9.36 と同期された予定
+   （report_memory_checks）で動かすようにした。同期エントリが1件以上
+   あれば同期版のリスト・実施・終了処理（次段階の作成はPC版と同じ規則）
+   を使い、無ければ従来の端末ローカル表示にフォールバックする。
+   柱B: 読解問題（自作のオリジナル文章＋パブリックドメイン作品の抜粋・
+   全9文章27問、data/reading.js）を収録し、「読解問題」画面を追加した。
+   柱C: 「あとで解く」一覧から直接解けるようにし、「変な問題として報告」
+   （question_reports へ同期）をクイズ画面と読解画面に追加した。
+   v2.15: 「ごちゃごちゃ改善」第2段階（絞り込み）と第3段階（目的別整理）。
+   閲覧のみの画面「学習プラン」の表示名を「試験プラン」に統一した（内部IDは不変）。
+   ホームの「今日やる学習」を「今日やること（最大3件）」にし、期限のある復習
+   （暗記チェック→今日の復習→解き直し予定）→次のレポート→間違い直しの優先順で
+   最大3件に絞った。ホームのパネル順も本線を上に寄せ、「もっと使う」を
+   4つの目的グループ（レポートを進める／覚える・復習する／力試し／記録と道具）に
+   再編した。テーマ行のボタン順も 予習→解く→お気に入り→確認3問→✓終わった にした。
+   v2.14（レポート形式の模擬試験＋漢字ドリル＋記録のレポート中心化＋決めた計画）
    v2.14 柱A: レポート形式の模擬試験（レポートと同じ形式・配点で100点換算、
    記述は自己照合）と漢字ドリル（255件・仕上げモード）を追加した。
    v2.14 柱B/C: 記録・統計の先頭にレポート中心のセクション（レポート理解
@@ -1079,7 +1119,8 @@
    チャット連携で追加した用語カード（user_term_cards）と混同ペア
    （user_confused_pairs）を受け取って、用語カード・混同ペアの画面に
    合流して表示するようにした。暗記チェックの予定（report_memory_checks）は
-   スマホ版が端末ローカルで予定を持つ現行仕様と競合するため、同期対象外のまま。
+   当時はスマホ版が端末ローカルで予定を持つ仕様と競合するため同期対象外
+   だったが、v2.16 で PC版 v0.9.36 と同期するようにした（柱A）。
    v2.4: 問題パック第3弾（問題数が少なかった範囲への作り置き問題151問）を
    追加。シードは全1,989問。第1弾で除外されていた2問も修正して収録。
    v2.3: PC版の「問題のストック生成」で生成した問題（source='gen'）を、
@@ -1326,6 +1367,7 @@ const DB = {
   subjectExamDates: {},  // subject -> exam_date
   reportList: [],        // reports の [{key, row}]（v1.2: 解き直し予定の対応付け用）
   reportReviews: [],     // report_reviews の [{key, row}]（v1.2: PC版 v0.9.7 と同期）
+  memoryChecks: [],      // report_memory_checks の [{key, row}]（v2.16: PC版 v0.9.36 と同期）
   hiddenQ: new Set(),    // hidden_questions で hidden=1 の qkey（v1.2）
   userTerms: [],         // user_term_cards の [{key, row}]（v2.5: チャット連携で追加した用語カード）
   userPairs: [],         // user_confused_pairs の [{key, row}]（v2.5: チャット連携で追加した混同ペア）
@@ -1348,6 +1390,7 @@ function rebuildIndexes() {
   DB.subjectExamDates = {};
   DB.reportList = [];
   DB.reportReviews = [];
+  DB.memoryChecks = [];
   DB.hiddenQ = new Set();
   DB.userTerms = [];
   DB.userPairs = [];
@@ -1358,6 +1401,7 @@ function rebuildIndexes() {
     else if (d.table === "user_settings") DB.settings = d.row;
     else if (d.table === "reports") { DB.reports.push(d.row); DB.reportList.push({ key: key, row: d.row }); }
     else if (d.table === "report_reviews") DB.reportReviews.push({ key: key, row: d.row });
+    else if (d.table === "report_memory_checks") DB.memoryChecks.push({ key: key, row: d.row });
     else if (d.table === "hidden_questions") { if (Number(d.row.hidden) === 1) DB.hiddenQ.add(d.row.qkey); }
     else if (d.table === "user_term_cards") DB.userTerms.push({ key: key, row: d.row });
     else if (d.table === "user_confused_pairs") DB.userPairs.push({ key: key, row: d.row });
@@ -2087,6 +2131,8 @@ function updateQuizSubButtons() {
   const q = session.items[session.idx];
   const fav = findFavorite("question", q.question);
   $("quiz-fav-btn").textContent = fav ? "⭐ お気に入り済み（外す）" : "⭐ お気に入り";
+  const reportBtn = $("quiz-report-btn");
+  if (reportBtn) { reportBtn.textContent = "⚠️ 変な問題として報告"; reportBtn.disabled = false; }
   const hideBtn = $("quiz-hide-btn");
   if (hideBtn) hideBtn.hidden = !q.stock_id;
 }
@@ -2139,6 +2185,12 @@ async function answerCurrent(selectedIndex, selectedText) {
     $("quiz-save-note").textContent =
       "通信できなかったので、記録はこの端末に控えたよ。つながったら自動で送るね。";
   }
+  // v2.16 柱C: 「あとで解く」から解いた問題は、解いたら一覧から外す
+  if (session && session.kind === "later" && session.laterKey) {
+    const laterKey = session.laterKey;
+    session.laterKey = null;
+    try { await deleteRow("later_questions", laterKey); } catch (e) {}
+  }
   if (isTempo) {
     // パソコン版と同じく、少し置いて自動で次の問題へ進む
     setTimeout(() => { if (session && session.kind === "tempo") nextQuizItem(); }, 4000);
@@ -2166,7 +2218,7 @@ function nextQuizItem() {
    画面の描画とナビゲーション
    ============================================================ */
 const VIEWS = ["login", "home", "themes", "guide", "quiz", "wrong", "terms", "yoten", "stats", "settings",
-  "exam", "examrun", "examresult", "plan", "notes", "reportguide", "rq", "studyplan", "subjectreview", "memorycheck"];
+  "exam", "examrun", "examresult", "plan", "notes", "reportguide", "rq", "studyplan", "subjectreview", "memorycheck", "reading"];
 function showView(name) {
   VIEWS.forEach((v) => { $("view-" + v).hidden = v !== name; });
   document.querySelectorAll("#tabbar button").forEach((b) =>
@@ -2395,42 +2447,72 @@ function renderHome() {
   const wrongs = todayWrongAttempts();
   const recs = computeRecommendations();
   const today = todayJST();
-  const nearReports = DB.reports
-    .filter((r) => !r.submitted && r.deadline && daysBetween(today, r.deadline) <= 7)
-    .sort((a, b) => (a.deadline < b.deadline ? -1 : 1));
   const attemptedToday = DB.attempts.some((a) =>
     jstDateStr(new Date((a.row.created_at || 0) * 1000)) === today);
+  // v2.15: 「今日やること」は優先順に最大3件まで。
+  // 1) 期限のある復習（暗記チェック→今日の復習→解き直し予定）
+  // 2) 次のレポート（ステップカードと同じ対象） 3) 間違い直し
   const items = [];
-  items.push({ icon: "🔁", title: "今日の復習",
-    detail: due ? due + "問あるよ" : "今日の復習はないよ",
-    done: due === 0, action: due ? () => startReviewSession() : null });
-  recs.forEach((r) => {
-    const doneToday = DB.attempts.some((a) =>
-      a.row.subject === r.subject && a.row.topic === r.topic &&
-      jstDateStr(new Date((a.row.created_at || 0) * 1000)) === today);
-    items.push({ icon: "📖", title: "予習と問題：" + r.subject + "｜" + r.topic,
-      detail: r.reason, done: doneToday,
-      action: () => openGuide(r.subject, r.topic) });
-  });
-  items.push({ icon: "📒", title: "今日の間違い直し",
-    detail: wrongs.length ? "今日間違えた問題が " + wrongs.length + "問あるよ" : "今日の間違いはないよ",
-    done: wrongs.length === 0, action: wrongs.length ? () => startRedoSession() : null });
-  nearReports.forEach((r) => {
-    const left = daysBetween(today, r.deadline);
-    items.push({ icon: "📝", title: "レポート：" + (r.name || "") + "（" + r.subject + "）",
-      detail: "提出期限 " + r.deadline + "（" + (left < 0 ? "期限を過ぎています" :
-        left === 0 ? "今日まで" : "あと" + left + "日") + "）",
-      done: false, action: null });
-  });
-  const doneCount = items.filter((i) => i.done).length;
-  $("today-progress").textContent = items.length + "件中 " + doneCount + "件 おわり";
-  $("today-empty").hidden = !(items.length && doneCount === items.length);
+  let mcDue = 0;
+  try { mcDue = (typeof mcDueCountV20 === "function") ? mcDueCountV20() : 0; } catch (e) { mcDue = 0; }
+  if (mcDue > 0) {
+    items.push({ icon: "🧠", title: "暗記チェック",
+      detail: "期限が来た暗記チェックが " + mcDue + " 件あるよ",
+      done: false, action: () => showView("memorycheck") });
+  }
+  if (due > 0) {
+    items.push({ icon: "🔁", title: "今日の復習",
+      detail: due + "問あるよ",
+      done: false, action: () => startReviewSession() });
+  }
+  const rrDue = DB.reportReviews.filter((e) =>
+    !Number(e.row.done) && e.row.due_date && e.row.due_date <= today).length;
+  if (rrDue > 0) {
+    items.push({ icon: "🔁", title: "レポートの解き直し予定",
+      detail: "期限が来た解き直し予定が " + rrDue + " 件あるよ",
+      done: false, action: () => {
+        const p = $("report-review-panel");
+        if (p && p.scrollIntoView) p.scrollIntoView({ behavior: "smooth" });
+      } });
+  }
+  // 2) 次のレポート（ステップカード renderNextReportCardV211 と同じ対象取得）
+  let nextE = null;
+  try { nextE = (typeof nextReportEntryV211 === "function") ? nextReportEntryV211() : null; } catch (e) { nextE = null; }
+  if (nextE) {
+    const r = nextE.row;
+    const no = (typeof reportNoOfV211 === "function") ? reportNoOfV211(r) : null;
+    const label = r.name || (r.subject + " レポート" + (no == null ? "" : no));
+    const guide = (typeof findGuideV211 === "function" && no != null) ? findGuideV211(r.subject, no) : null;
+    const hasSet = no != null && (window.SSAI_REPORT_QUESTIONS || [])
+      .some((st) => st.subject === r.subject && Number(st.report_no) === no);
+    let act = null;
+    if (guide) act = () => openReportGuideV211(r.subject, no);
+    else if (hasSet) act = () => openRqSet(r.subject, no);
+    else if ((r._topics || []).length) act = () => openGuide(r.subject, r._topics[0]);
+    items.push({ icon: "📝", title: "次のレポート：" + label,
+      detail: "ステップカードと同じレポートだよ。ガイドか問題から始めよう",
+      done: false, action: act });
+  }
+  // 3) 間違い直し（今日の間違いが無ければ間違いノートの未卒業分）
+  const noteWrongs = wrongs.length ? [] : wrongNoteItems().items;
+  if (wrongs.length > 0) {
+    items.push({ icon: "📒", title: "今日の間違い直し",
+      detail: "今日間違えた問題が " + wrongs.length + "問あるよ",
+      done: false, action: () => startRedoSession() });
+  } else if (noteWrongs.length > 0) {
+    items.push({ icon: "📒", title: "間違い直し",
+      detail: "間違いノートに " + noteWrongs.length + "問あるよ",
+      done: false, action: () => startWrongPracticeSession() });
+  }
+  const topItems = items.slice(0, 3);
+  $("today-progress").textContent = topItems.length ? "今日は " + topItems.length + " 件だよ" : "";
+  $("today-empty").hidden = topItems.length > 0;
   const list = $("today-list");
   list.innerHTML = "";
-  items.forEach((it) => {
+  topItems.forEach((it) => {
     const div = document.createElement("div");
     div.className = "item";
-    div.innerHTML = "<div class='mark'>" + (it.done ? "✅" : it.icon) + "</div>" +
+    div.innerHTML = "<div class='mark'>" + it.icon + "</div>" +
       "<div class='body'><strong>" + esc(it.title) + "</strong><br>" +
       "<span class='muted'>" + esc(it.detail) + "</span></div>";
     if (it.action) {
@@ -2505,7 +2587,6 @@ function renderThemes() {
       favB.textContent = on ? "⭐" : "☆";
       toast(on ? "お気に入りに追加したよ" : "お気に入りから外したよ");
     });
-    div.appendChild(favB);
     const gB = document.createElement("button");
     gB.className = "secondary";
     gB.textContent = "予習";
@@ -2516,6 +2597,8 @@ function renderThemes() {
     b.textContent = "解く";
     b.addEventListener("click", () => startThemeSession(subject, tp));
     div.appendChild(b);
+    // v2.15: ボタン順は 予習→解く→お気に入り→確認3問→✓終わった
+    div.appendChild(favB);
     // v2.6（第2弾-5）: テーマ確認テスト（3問）
     const tcB = document.createElement("button");
     tcB.className = "secondary";
@@ -3319,6 +3402,11 @@ function renderNotes() {
     div.className = "item";
     div.innerHTML = "<div class='body'><span class='badge'>" + esc(r.subject) + "｜" +
       esc(r.topic) + "</span><br>" + esc(r.question) + "</div>";
+    const solve = document.createElement("button");
+    solve.className = "primary";
+    solve.textContent = "解く";
+    solve.addEventListener("click", () => solveLaterPhoneV216(l));
+    div.appendChild(solve);
     const del = document.createElement("button");
     del.className = "secondary";
     del.textContent = "消す";
@@ -3370,6 +3458,34 @@ function renderNotes() {
     div.appendChild(row);
     noteEl.appendChild(div);
   });
+}
+/* v2.16 柱C: 「あとで解く」の1件を、通常のクイズ画面で解けるようにする。
+   問題文と完全一致する問題を、まず visibleSeeds() から探し、無ければ
+   レポート問題のセット内から探して rqPrepare で出題形にする。 */
+function solveLaterPhoneV216(l) {
+  const r = l.row || {};
+  const qtext = r.question || "";
+  const seed = visibleSeeds().find((sd) => sd.question === qtext);
+  if (seed) {
+    const item = prepareFromSeed(seed);
+    beginSession("later", [item], "あとで解く");
+    if (session) session.laterKey = l.key;
+    return;
+  }
+  let found = null;
+  (window.SSAI_REPORT_QUESTIONS || []).forEach((st) => {
+    if (found) return;
+    (st.questions || []).forEach((q) => {
+      if (!found && q.question === qtext) found = { set: st, q: q };
+    });
+  });
+  if (found) {
+    const item = rqPrepare(found);
+    beginSession("later", [item], "あとで解く");
+    if (session) session.laterKey = l.key;
+    return;
+  }
+  toast("この問題のデータがスマホ版には無いよ");
 }
 function cancelNoteEdit() {
   editingNoteKey = null;
@@ -4018,8 +4134,9 @@ $("rq-back-home").addEventListener("click", () => { renderHome(); showView("home
 $("quiz-muse-btn").addEventListener("click", askMusePhone);
 /* ================= v2.0（PC版 v0.9.16）: 学習計画・科目総復習・暗記チェック =================
    学習計画と科目総復習は端末内の記録（同期済みデータ）からその場で計算する。
-   暗記チェックはスマホ版ローカルの予定（localStorage）で管理する。
-   ※PC版の暗記チェック（report_memory_checks）とは同期しない（PC版も端末ローカル）。 */
+   暗記チェックは当初スマホ版ローカルの予定（localStorage）で管理していたが、
+   v2.16 で PC版の暗記チェック（report_memory_checks）と同期するようにした
+   （同期エントリが無い場合だけ、従来のローカル予定にフォールバックする）。 */
 const PLAN_START_V20 = "2026-11-27";
 const PLAN_PHASE1_END_V20 = "2027-01-04";
 const PLAN_EXAM_V20 = "2027-01-25";
@@ -4222,7 +4339,7 @@ function renderSubjectReviewPhoneV20(subject) {
   if (body.scrollIntoView) body.scrollIntoView();
 }
 
-/* ---- 暗記チェック（スマホ版ローカル） ---- */
+/* ---- 暗記チェック（v2.16: 同期された予定があればそちらを使う） ---- */
 function mcLoadV20() { try { return JSON.parse(localStorage.getItem(MC_KEY_V20) || "{}"); } catch (e) { return {}; } }
 function mcSaveV20(m) { try { localStorage.setItem(MC_KEY_V20, JSON.stringify(m)); } catch (e) {} }
 function mcCompletedSetsV20() {
@@ -4258,8 +4375,31 @@ function mcEnsureV20() {
   if (changed) mcSaveV20(m);
   return m;
 }
+/* v2.16 柱A: 同期された暗記チェック予定（report_memory_checks）を、
+   レポート行（DB.reportList の sync_key）と対応付けて解決する。
+   row.report_key がレポートの sync_key と一致する行だけが対象で、
+   引けない行は表示から外す（null の subject/report_no は付けない）。 */
+function mcSyncEntriesV216() {
+  const out = [];
+  (DB.memoryChecks || []).forEach((e) => {
+    if (!e || !e.row) return;
+    const repEntry = (DB.reportList || []).find((r) => r.key === e.row.report_key);
+    if (!repEntry) return;
+    const no = reportNoOfV211(repEntry.row);
+    out.push({ key: e.key, row: e.row,
+      subject: repEntry.row.subject || "", report_no: no,
+      report_name: repEntry.row.name || ((repEntry.row.subject || "") + " レポート" + (no == null ? "" : no)),
+      stage: Number(e.row.stage) || 0, due: e.row.due_date || "",
+      done: Number(e.row.done) || 0 });
+  });
+  return out.sort((a, b) => (a.due < b.due ? -1 : a.due > b.due ? 1 : 0));
+}
 function mcDueCountV20() {
   const today = todayJST();
+  const sync = mcSyncEntriesV216();
+  if (sync.length) {
+    return sync.filter((e) => !e.done && e.due && e.due <= today).length;
+  }
   const m = mcEnsureV20();
   return Object.values(m).filter((v) => v.due <= today).length;
 }
@@ -4274,6 +4414,10 @@ function renderMemoryCheckListPhoneV20() {
   if (!list) return;
   if (body) body.innerHTML = "";
   if (msg) msg.textContent = "";
+  // v2.16 柱A: 同期エントリが1件以上あれば同期版リストを描く
+  // （この分岐では mcEnsureV20 は呼ばない）。無ければ従来のローカル表示。
+  const syncEntriesV216 = mcSyncEntriesV216();
+  if (syncEntriesV216.length) { renderMemoryCheckListSyncV216(syncEntriesV216); return; }
   const today = todayJST();
   const m = mcEnsureV20();
   const entries = Object.keys(m).map((k) => {
@@ -4303,6 +4447,58 @@ function renderMemoryCheckListPhoneV20() {
       "<li>" + esc(e.subject) + " レポート" + e.report_no + "：" + (e.stage + 1) + "回目・" + e.due + "</li>").join("") + "</ul>";
     list.appendChild(up);
   }
+}
+/* v2.16 柱A: 同期版の暗記チェック一覧。未実施で期限到来のものを
+   「今日の暗記チェック」、未実施で未来のものを「これからの予定」、
+   実施済みは件数だけの小さな表示で出す。stage は「(stage+1)回目」。 */
+function renderMemoryCheckListSyncV216(entries) {
+  const list = $("mc-list");
+  if (!list) return;
+  const today = todayJST();
+  const due = entries.filter((e) => !e.done && e.due && e.due <= today);
+  const upcoming = entries.filter((e) => !e.done && (!e.due || e.due > today));
+  const doneCount = entries.filter((e) => e.done).length;
+  let html = "<p class='muted'>パソコン版と同期した暗記チェックの予定だよ。レポートの問題を、間をあけて覚えているか確認するよ。</p>";
+  html += "<h3>今日の暗記チェック（" + due.length + "件）</h3>";
+  html += due.length ? "" : "<p class='muted'>今日の分はないよ。</p>";
+  list.innerHTML = html;
+  due.forEach((e) => {
+    const div = document.createElement("div");
+    div.className = "item";
+    div.innerHTML = "<div class='body'><strong>" + esc(e.report_name) + "</strong><br><span class='muted'>" +
+      (e.stage + 1) + "回目／期限 " + esc(e.due) + "</span></div>";
+    const b = document.createElement("button");
+    b.className = "primary";
+    b.textContent = "始める";
+    b.addEventListener("click", () => startMemoryCheckSyncV216(e));
+    div.appendChild(b);
+    list.appendChild(div);
+  });
+  if (upcoming.length) {
+    const up = document.createElement("div");
+    up.innerHTML = "<h3>これからの予定</h3><ul>" + upcoming.map((e) =>
+      "<li>" + esc(e.report_name) + "：" + (e.stage + 1) + "回目・" + esc(e.due) + "</li>").join("") + "</ul>";
+    list.appendChild(up);
+  }
+  if (doneCount) {
+    const d = document.createElement("p");
+    d.className = "muted";
+    d.textContent = "実施済み：" + doneCount + "件";
+    list.appendChild(d);
+  }
+}
+/* v2.16 柱A: 同期版の実施。出題は従来どおり mcBuildItemsPhoneV20 で
+   組み立て、mcStateV20 に syncKey と元の row を持たせて
+   renderMcQuestionPhoneV20 の流れで解けるようにする。 */
+function startMemoryCheckSyncV216(entry) {
+  const items = mcBuildItemsPhoneV20(entry.subject, entry.report_no);
+  const msg = $("mc-message");
+  if (items.length < 1) { if (msg) msg.textContent = "このレポートの範囲の作り置き問題が、今は出し切っています。"; return; }
+  mcStateV20 = { key: entry.key, syncKey: entry.key, row: entry.row,
+    subject: entry.subject, report_no: entry.report_no, stage: entry.stage,
+    items, pos: 0, correct: 0, answered: false };
+  $("mc-list").innerHTML = "";
+  renderMcQuestionPhoneV20();
 }
 function mcBuildItemsPhoneV20(subject, reportNo) {
   const entry = (DB.reportList || []).find((e) => e.row.subject === subject && Number(e.row.report_no) === Number(reportNo));
@@ -4385,9 +4581,32 @@ function renderMcQuestionPhoneV20() {
     body.appendChild(b);
   }
 }
-function finishMemoryCheckPhoneV20() {
+async function finishMemoryCheckPhoneV20() {
   const st = mcStateV20;
   const body = $("mc-body");
+  if (!st) return;
+  // v2.16 柱A: 同期版の終了処理。元の row を複製して done を付け、
+  // PC版と同じ規則で次段階の行を作る（stage+1 が間隔の範囲内のときだけ）。
+  if (st.syncKey) {
+    const now = nowSec();
+    const intervals = mcIntervalsV27();
+    const doneRow = Object.assign({}, st.row, { done: 1, done_at: now, updated_at: now });
+    let ok = await saveRow("report_memory_checks", st.syncKey, doneRow);
+    let nextDue = null;
+    if (st.stage + 1 < intervals.length) {
+      nextDue = addDaysStrV20(todayJST(), intervals[st.stage + 1]);
+      const newRow = { id: 0, user_id: 0, report_key: st.row.report_key, report_id: 0,
+        stage: st.stage + 1, due_date: nextDue, done: 0, done_at: null,
+        question_ids: "[]", created_at: now, updated_at: now };
+      ok = (await saveRow("report_memory_checks", randHex(16), newRow)) && ok;
+    }
+    if (body) body.innerHTML = "<p><strong>暗記チェック終わり：" + st.correct + " / " + st.items.length + " 問正解。お疲れさま。</strong></p>" +
+      (nextDue ? "<p class='muted'>次回は " + nextDue + " ごろだよ。</p>"
+               : "<p class='muted'>このレポートの暗記チェックは、全部の段階が終わったよ。</p>") +
+      (ok ? "" : "<p class='muted'>通信できなかったので、記録はこの端末に控えたよ。つながったら自動で送るね。</p>");
+    mcStateV20 = null;
+    return;
+  }
   const m = mcLoadV20();
   const nextStage = st.stage + 1;
   const _mcIv = mcIntervalsV27();
@@ -5039,10 +5258,11 @@ const FEATURES_V210 = [
   { name: "勉強した時間帯のグラフ", desc: "記録・統計の中。何時ごろ解いたかを見る", kw: "時間帯 グラフ 何時 勉強", view: "stats", target: "stats-hours-v26" },
   { name: "模擬試験", desc: "時間を計ってまとめて解く、本番形式の試験", kw: "模擬 試験 テスト 本番 時間 採点", view: "exam" },
   { name: "科目ごとの弱点（模擬試験）", desc: "模擬試験の記録から、科目ごとの正答率と弱いテーマを見る", kw: "弱点 科目 模擬試験 正答率 苦手", view: "exam", target: "exam-weakness-v27" },
-  { name: "学習プラン", desc: "週ごとの計画の目安と、レポートの一覧（色分けつき）", kw: "プラン 計画 週 レポート 一覧 期限 色", view: "plan" },
+  { name: "試験プラン", desc: "週ごとの計画の目安と、レポートの一覧（色分けつき）", kw: "試験 プラン 計画 週 レポート 一覧 期限 色", view: "plan" },
   { name: "学習計画", desc: "進み具合・アプリの使い分け・おすすめの1週間・レポート一覧", kw: "計画 進み具合 ペース 使い分け おすすめ 1週間 レポート 一覧", view: "studyplan" },
   { name: "科目総復習", desc: "科目ごとに、レポート・要点・用語・間違えた問題を復習する", kw: "総復習 科目 復習 まとめ", view: "subjectreview" },
   { name: "暗記チェック", desc: "解けたレポートの問題を、間をあけて覚えているか確認する", kw: "暗記 チェック 覚えた 確認 復習", view: "memorycheck" },
+  { name: "読解問題", desc: "文章を読んで問題に答える練習（自作文章と古典作品の抜粋）", kw: "読解 文章 読む 国語 山月記 こころ 舞姫 檸檬", view: "reading" },
   { name: "ノート・お気に入り・あとで解く", desc: "メモを書く・お気に入りと「あとで解く」を見る", kw: "ノート メモ お気に入り あとで解く 疑問", view: "notes" },
   { name: "今日の1行振り返り", desc: "ホームの中。1日の終わりに1行だけ書く振り返り", kw: "振り返り 1行 今日 日記 終わり", view: "home", target: "reflection-input-v27" },
   { name: "今日はここまで宣言", desc: "ホームの中。今日の勉強の区切りを宣言するカード", kw: "宣言 今日はここまで 区切り 終わり", view: "home", target: "home-finish-v26" },
@@ -6490,6 +6710,168 @@ renderStudyPlanPhoneV20 = function () {
     }
   } catch (e) {}
 };
+</script>
+
+<script>
+"use strict";
+/* ============================================================
+   v2.16 柱B: 読解問題／柱C: 「変な問題として報告」の共通処理
+   - 読解問題は data/reading.js（window.SSAI_READING）の文章一覧から
+     選び、文章を表示して問題を1問ずつ出す（選択式のみ）。
+     記録は既存の recordAnswer で attempts に残す。
+   - reportQuestionPhone は PC版 POST /api/question-reports と同じ
+     理由文で question_reports に同期する共通関数。
+   ============================================================ */
+if (!VIEWS.includes("reading")) VIEWS.push("reading");
+
+/* ---------- 柱C: 変な問題の報告（共通関数） ---------- */
+async function reportQuestionPhone(questionText) {
+  const ok = await saveRow("question_reports", randHex(16), {
+    id: 0, user_id: 0, question_ref: questionText,
+    reason: "変な問題として報告", created_at: nowSec()
+  });
+  toast("報告したよ。ありがとう");
+  return ok;
+}
+$("quiz-report-btn").addEventListener("click", async () => {
+  if (!session) return;
+  const q = session.items[session.idx];
+  if (!q) return;
+  const btn = $("quiz-report-btn");
+  await reportQuestionPhone(q.question);
+  if (btn) { btn.textContent = "報告済み"; btn.disabled = true; }
+});
+
+/* ---------- 柱B: 読解問題 ---------- */
+let readingStateV216 = null; // {entry, pos, correct, answered, current}
+function readingSolvedCountV216(entry) {
+  const qs = new Set((entry.questions || []).map((q) => q.question));
+  const solved = new Set();
+  (DB.attempts || []).forEach((a) => { if (qs.has(a.row.question)) solved.add(a.row.question); });
+  return solved.size;
+}
+function renderReadingListV216() {
+  const list = $("reading-list-v216"), body = $("reading-body-v216");
+  if (!list) return;
+  if (body) body.innerHTML = "";
+  readingStateV216 = null;
+  list.innerHTML = "";
+  const entries = window.SSAI_READING || [];
+  if (!entries.length) {
+    list.innerHTML = "<p class='muted'>読解問題はまだないよ。</p>";
+    return;
+  }
+  entries.forEach((entry) => {
+    const div = document.createElement("div");
+    div.className = "item";
+    const solved = readingSolvedCountV216(entry);
+    div.innerHTML = "<div class='body'><strong>" + esc(entry.title) + "</strong><br>" +
+      "<span class='muted'>" + esc(entry.subject) + "｜" + esc(entry.topic) + "｜全" +
+      (entry.questions || []).length + "問・解いた問題 " + solved + "問</span></div>";
+    const b = document.createElement("button");
+    b.className = "primary";
+    b.textContent = "読む";
+    b.addEventListener("click", () => openReadingV216(entry));
+    div.appendChild(b);
+    list.appendChild(div);
+  });
+}
+function openReadingV216(entry) {
+  readingStateV216 = { entry: entry, pos: 0, correct: 0, answered: false, current: null };
+  const list = $("reading-list-v216");
+  if (list) list.innerHTML = "";
+  renderReadingQuestionV216();
+}
+function renderReadingQuestionV216() {
+  const body = $("reading-body-v216");
+  const st = readingStateV216;
+  if (!body || !st) return;
+  const entry = st.entry;
+  const q = (entry.questions || [])[st.pos];
+  body.innerHTML = "";
+  if (!q) {
+    body.innerHTML = "<p><strong>全部終わりました。" + (entry.questions || []).length +
+      "問中 " + st.correct + "問正解だったよ。お疲れさま。</strong></p>";
+    const back = document.createElement("button");
+    back.className = "secondary";
+    back.style.width = "100%";
+    back.textContent = "文章の一覧へ戻る";
+    back.addEventListener("click", renderReadingListV216);
+    body.appendChild(back);
+    return;
+  }
+  st.answered = false;
+  const sh = shuffleChoices(q.choices || [], q.correct_index, "choice");
+  const item = { subject: entry.subject, topic: entry.topic, format: "choice",
+    difficulty: q.difficulty, question: q.question, choices: sh.choices,
+    correct: sh.correct, answer_text: q.answer_text || "", explanation: q.explanation || "" };
+  st.current = item;
+  const title = document.createElement("h3");
+  title.textContent = entry.title;
+  body.appendChild(title);
+  const passage = document.createElement("div");
+  passage.className = "guide-story";
+  passage.style.whiteSpace = "pre-wrap";
+  passage.textContent = entry.passage || "";
+  body.appendChild(passage);
+  const prog = document.createElement("p");
+  prog.className = "muted";
+  prog.textContent = (st.pos + 1) + "問目 / 全" + (entry.questions || []).length +
+    "問（あと" + ((entry.questions || []).length - st.pos - 1) + "問）";
+  body.appendChild(prog);
+  const qt = document.createElement("div");
+  qt.className = "qtext";
+  qt.textContent = q.question;
+  body.appendChild(qt);
+  const fb = document.createElement("div");
+  body.appendChild(fb);
+  const finish = async (selIdx, selText) => {
+    if (st.answered) return;
+    st.answered = true;
+    const isCorrect = selIdx === item.correct;
+    if (isCorrect) st.correct++;
+    try { await recordAnswer(item, selIdx, selText, isCorrect, null); } catch (e) {}
+    const ansText = item.choices[item.correct] || item.answer_text || "";
+    fb.innerHTML = "<p><strong>" + (isCorrect ? "⭕ 正解！" : "❌ 不正解") + "</strong></p>" +
+      "<p>答え：" + esc(ansText) + "</p>" +
+      (item.explanation ? "<p class='muted'>" + esc(item.explanation) + "</p>" : "");
+    const reportBtn = document.createElement("button");
+    reportBtn.className = "secondary";
+    reportBtn.style.width = "100%";
+    reportBtn.style.marginTop = ".4em";
+    reportBtn.textContent = "⚠️ 変な問題として報告";
+    reportBtn.addEventListener("click", async () => {
+      await reportQuestionPhone(item.question);
+      reportBtn.textContent = "報告済み";
+      reportBtn.disabled = true;
+    });
+    fb.appendChild(reportBtn);
+    const next = document.createElement("button");
+    next.className = "primary";
+    next.style.width = "100%";
+    next.style.marginTop = ".6em";
+    next.textContent = st.pos + 1 < (entry.questions || []).length ? "次の問題" : "結果を見る";
+    next.addEventListener("click", () => { st.pos++; renderReadingQuestionV216(); });
+    fb.appendChild(next);
+    if (fb.scrollIntoView) setTimeout(() => fb.scrollIntoView({ behavior: "smooth", block: "start" }), 50);
+  };
+  item.choices.forEach((c, i) => {
+    const b = document.createElement("button");
+    b.className = "choice";
+    b.textContent = c;
+    b.addEventListener("click", () => finish(i, c));
+    body.insertBefore(b, fb);
+  });
+}
+
+/* ---------- 入り口・画面遷移フック ---------- */
+const _showViewV216 = showView;
+showView = function (name) {
+  _showViewV216(name);
+  try { if (name === "reading") renderReadingListV216(); } catch (e) {}
+};
+$("home-goto-reading-v216").addEventListener("click", () => showView("reading"));
+$("reading-back-home-v216").addEventListener("click", () => { renderHome(); showView("home"); });
 </script>
 
 </body>
