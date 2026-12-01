@@ -509,6 +509,7 @@
       <p id="quiz-tempo" hidden></p>
       <div class="qtext" id="quiz-question"></div>
       <div id="quiz-choices"></div>
+      <div id="quiz-dontknow-v221" hidden><button class="choice" id="quiz-dontknow-btn-v221" style="width:100%">わからない</button></div>
       <div id="quiz-fillin" hidden>
         <label for="quiz-answer-text">答えを入力してね</label>
         <input type="text" id="quiz-answer-text" autocomplete="off">
@@ -843,6 +844,7 @@
       <h2>記述の自己照合</h2>
       <p class="muted">模範解答と観点を見て、自分の答えが要点を押さえていたら「○（書けた）」、そうでなければ「×（まだ）」を付けてね。</p>
       <div id="rexam-selfcheck-v214"></div>
+      <button class="secondary" id="rexam-back-one-v221" style="width:100%;margin-top:.6em" hidden>↩ 1つ前の記述の判定に戻る</button>
       <button class="primary" id="rexam-finalize-v214" style="width:100%;margin-top:.6em">自己照合を終えて、結果を確定する</button>
       <p class="bad" id="rexam-finalize-msg-v214"></p>
     </div>
@@ -1021,6 +1023,20 @@
 <script>
 "use strict";
 /* ============================================================
+   学習サポートAI（スマホ版）v2.21（わからないボタン全画面＋フリガナ表示＋自己チェックの戻る）
+   v2.21: 柱1: 暗記チェック専用だった「わからない」ボタンを、問題を解く／
+   レポートの問題／模擬試験（通常・レポート形式）／ドリル類／弱点ドリル／
+   復習／間違いノートの練習・解き直し／漢字ドリル／読解問題／言葉クイズ／
+   混同ペアクイズにも追加した（押すと不正解として既存の記録方法で記録し、
+   正解と解説を表示する。模擬試験類は無回答として採点時に不正解になる形）。
+   柱2: 問題文・選択肢・解説のフリガナ表示に対応した（rubyOn のとき
+   question_ruby／choices_ruby／explanation_ruby があれば innerHTML で表示し、
+   無ければ従来表示にフォールバック。穴埋めは PC版と同じく ruby 付きHTMLを
+   （　）で分割して入力欄を差し込む。ガイド・要点・用語等も PC版が ruby
+   表示する箇所に合わせた）。柱3: レポート形式の模擬試験の記述の自己照合と
+   レポートの問題の記述の自己チェックで、判定を付けた直後に1つ前の問題へ
+   戻って判定を付け直せるようにした（確定前は照合画面で付け直し、レポートの
+   問題は次の問題の画面から戻れる）。データ・問題の中身は v2.20 のまま。
    学習サポートAI（スマホ版）v2.20（模擬試験ボタンを独立パネルに分離）
    v2.20: 「レポートの問題を解く」画面で、レポート一覧の直後に区切りなく
    置かれていた模擬試験ボタンを、見出し「模擬試験」と説明文のある独立した
@@ -1313,6 +1329,65 @@ function rubyTerm(c) {
     return "<ruby>" + esc(c.term) + "<rt>" + esc(c.reading) + "</rt></ruby>";
   }
   return esc(c.term);
+}
+/* ---------- v2.21 柱2: フリガナ表示の共通ヘルパー（PC版 app.js の方式に合わせる） ----------
+   rubyOn のとき *_ruby があれば innerHTML、無ければ従来どおり textContent。
+   *_ruby フィールドが無いデータでも壊れない（必ずフォールバックする）。 */
+function normalizeFillinBlankV221(text) {
+  return String(text == null ? "" : text)
+    .replace(/\(\s*(?:[_＿]+\s*)?\)/g, "（　）")
+    .replace(/（\s*(?:[_＿]+\s*)?）/g, "（　）")
+    .replace(/\[\s*\]/g, "（　）")
+    .replace(/［\s*］/g, "（　）")
+    .replace(/〔\s*〕/g, "（　）")
+    .replace(/[_＿]{2,}/g, "（　）");
+}
+function setQTextV221(el, q) {
+  if (!el || !q) return;
+  if (rubyOn && q.question_ruby) el.innerHTML = q.question_ruby;
+  else el.textContent = q.question || "";
+}
+function setExpHtmlV221(el, q, suffixText) {
+  if (!el || !q) return;
+  const suf = suffixText || "";
+  if (rubyOn && q.explanation_ruby) {
+    el.innerHTML = q.explanation_ruby + (suf ? esc(suf) : "");
+  } else {
+    el.textContent = (q.explanation || "") + suf;
+  }
+}
+function setChoiceTextV221(btn, q, idx, plainText) {
+  if (rubyOn && q && q.choices_ruby && q.choices_ruby[idx]) btn.innerHTML = q.choices_ruby[idx];
+  else btn.textContent = plainText != null ? plainText : ((q && q.choices && q.choices[idx]) || "");
+}
+/* 穴埋め: PC版と同じく、ruby付きHTML（または正規化した問題文）を（　）で分割し、
+   ruby を適用したまま入力欄を差し込む。空白記号が無い場合だけ false を返し、
+   呼び出し側が従来の別欄フォールバックにする。makeInput は入力欄を作る関数。 */
+function renderFillinQuestionV221(container, q, makeInput) {
+  if (!container || !q) return false;
+  const useRuby = !!(rubyOn && q.question_ruby);
+  const qText = useRuby ? q.question_ruby : normalizeFillinBlankV221(q.question);
+  const parts = String(qText).split("（　）");
+  if (parts.length === 1) return false;
+  container.innerHTML = "";
+  parts.forEach((part, i) => {
+    if (useRuby) {
+      const span = document.createElement("span");
+      span.innerHTML = part;
+      container.appendChild(span);
+    } else {
+      container.appendChild(document.createTextNode(part));
+    }
+    if (i < parts.length - 1) container.appendChild(makeInput());
+  });
+  return true;
+}
+function makeDontKnowBtnV221(onClick) {
+  const b = document.createElement("button");
+  b.className = "choice";
+  b.textContent = "わからない";
+  b.addEventListener("click", onClick);
+  return b;
 }
 
 /* ---------- Firebase（Auth は SDK、Firestore は REST で形式を厳密に合わせる） ---------- */
@@ -1775,9 +1850,8 @@ function renderYotenCardInto(el, subject, topic) {
   el.innerHTML = (illus ? "<img class='yc-illustration' src='illustrations/" + esc(illus) + "' alt='" + esc(topic) + "のイラスト' loading='lazy'>" : "") +
     "<div class='yc-title'>📌 " + esc(topic) + " の要点</div>" +
     "<ol>" + card.points.map((p, i) =>
-      "<li><strong>" + esc(p.word) + "</strong>：" + esc(p.text) +
-      // v2.14 柱B: exam_note があれば「試験では：…」を併記する（表示側のみ対応）
-      (p.exam_note ? "<br><span class='muted'>試験では：" + esc(p.exam_note) + "</span>" : "") +
+      "<li><strong>" + ((rubyOn && p.word_ruby) ? p.word_ruby : esc(p.word)) + "</strong>：" + ((rubyOn && p.text_ruby) ? p.text_ruby : esc(p.text)) +
+      (p.exam_note ? "<br><span class='muted'>試験では：" + ((rubyOn && p.exam_note_ruby) ? p.exam_note_ruby : esc(p.exam_note)) + "</span>" : "") +
       (p.diagram ? "<span class='yc-diagram' data-diagram-idx='" + i + "'></span>" : "") + "</li>").join("") + "</ol>";
   // v1.8: ポイントごとの図解（あれば各ポイントの下に差し込む）
   card.points.forEach((p, i) => {
@@ -1819,10 +1893,10 @@ function renderCompareInto(el, subject, topic) {
     let html = "<h3>🔍 比べて覚える：" + esc((p.terms || []).join(" と ")) + "</h3>" +
       "<table class='compare-table'><tbody>";
     (p.details || []).forEach((d) => {
-      html += "<tr><th>" + esc(d.term) + "</th><td>" + esc(d.description) + "</td></tr>";
+      html += "<tr><th>" + ((rubyOn && d.term_ruby) ? d.term_ruby : esc(d.term)) + "</th><td>" + ((rubyOn && d.description_ruby) ? d.description_ruby : esc(d.description)) + "</td></tr>";
     });
     html += "</tbody></table>";
-    if (p.key_point) html += "<p><strong>見分けるポイント：" + esc(p.key_point) + "</strong></p>";
+    if (p.key_point) html += "<p><strong>見分けるポイント：" + ((rubyOn && p.key_point_ruby) ? p.key_point_ruby : esc(p.key_point)) + "</strong></p>";
     wrap.innerHTML = html;
     el.appendChild(wrap);
   });
@@ -1963,25 +2037,51 @@ function visibleSeeds() {
 }
 function prepareFromSeed(seed) {
   const sh = shuffleChoices(seed.choices || [], seed.correct_index, seed.format);
+  // v2.21 柱2: choices_ruby は元の選択肢順に付くので、出題した並びに合わせて並べ替える
+  let choicesRuby = null;
+  if (Array.isArray(seed.choices_ruby) && seed.format === "choice") {
+    const order = (seed.choices || []).map((_, i) => i);
+    // shuffleChoices と同じ並べ替えを再現できないため、本文テキストで対応付ける
+    choicesRuby = sh.choices.map((c) => {
+      const oi = (seed.choices || []).indexOf(c);
+      return oi >= 0 ? (seed.choices_ruby[oi] || null) : null;
+    });
+    if (!choicesRuby.some(Boolean)) choicesRuby = null;
+  }
   return annotateQuestionV218({
     subject: seed.subject, topic: seed.topic, format: seed.format,
     difficulty: seed.difficulty, question: seed.question,
     choices: sh.choices, correct: sh.correct,
     answer_text: seed.answer_text || "", explanation: seed.explanation || "",
+    question_ruby: seed.question_ruby || null,
+    choices_ruby: choicesRuby,
+    explanation_ruby: seed.explanation_ruby || null,
     concept: seed.concept || "",
     source: seed.source || "seed",
     stock_id: seed.id
   }, { kind: "seed" });
 }
 function prepareFromSnapshot(subject, topic, format, difficulty, question,
-                             choicesJson, correctIndex, answerText, explanation) {
+                             choicesJson, correctIndex, answerText, explanation, ruby) {
   let choices = [];
   try { choices = JSON.parse(choicesJson || "[]"); } catch (e) { choices = []; }
   const sh = shuffleChoices(choices, correctIndex, format);
+  // v2.21 柱2: スナップショットに ruby があれば引き継ぐ（無ければフォールバック表示）
+  const r = ruby || {};
+  let choicesRuby = null;
+  if (Array.isArray(r.choices_ruby) && format === "choice") {
+    choicesRuby = sh.choices.map((c) => {
+      const oi = choices.indexOf(c);
+      return oi >= 0 ? (r.choices_ruby[oi] || null) : null;
+    });
+    if (!choicesRuby.some(Boolean)) choicesRuby = null;
+  }
   return annotateQuestionV218({
     subject: subject, topic: topic, format: format, difficulty: difficulty,
     question: question, choices: sh.choices, correct: sh.correct,
-    answer_text: answerText || "", explanation: explanation || ""
+    answer_text: answerText || "", explanation: explanation || "",
+    question_ruby: r.question_ruby || null, choices_ruby: choicesRuby,
+    explanation_ruby: r.explanation_ruby || null
   }, { kind: "seed" });
 }
 function startThemeSession(subject, topic) {
@@ -2136,6 +2236,7 @@ function startReportDrillPhone(subject, fmt, count) {
   if (!pool.length) { toast("この科目には、その形式のレポート問題がまだないよ"); return; }
   rqState.items = pool.slice(0, count);
   rqState.pos = 0;
+  rqState.prevSelfCheck = null; rqState.selfCheckRedo = null; rqState.pendingMark = null;
   rqState.label = "レポート形式ドリル";
   showView("rq");
   renderRqItem();
@@ -2205,8 +2306,8 @@ async function tempoTimeout() {
     (correctText ? "　正解は「" + esc(correctText) + "」だよ。" : "") +
     "<br><span class='muted'>少し置いて次の問題へ進むよ。</span>";
   const ex = $("quiz-explanation");
-  ex.textContent = (q.explanation || "") + textbookLineV27(q);
-  ex.hidden = !ex.textContent;
+  setExpHtmlV221(ex, q, textbookLineV27(q));
+  ex.hidden = !(q.explanation || (rubyOn && q.explanation_ruby) || textbookLineV27(q));
   showAnswerDiagram(q);
   // 時間切れは不正解として記録する（パソコン版と同じ：selected_index -1・空欄）
   const saved = await recordAnswer(q, -1, "", false, q.reviewKey || null);
@@ -2252,7 +2353,6 @@ function renderQuizItem() {
   session.answered = false;
   $("quiz-count").textContent = (session.idx + 1) + "問目 / 全" + session.items.length + "問（あと" + (session.items.length - session.idx - 1) + "問）";
   $("quiz-where").innerHTML = esc(quizWhereTextV218(session.label, q)) + questionBadgesHtmlV218(q);
-  $("quiz-question").textContent = q.question;
   $("quiz-feedback").textContent = "";
   session.lastAnswer = null;
   const mm = $("quiz-muse-msg"); if (mm) mm.textContent = "";
@@ -2268,17 +2368,37 @@ function renderQuizItem() {
   box.innerHTML = "";
   const isFillin = q.format === "fillin";
   $("quiz-fillin").hidden = !isFillin;
+  // v2.21 柱1+柱2: 穴埋めは PC版と同じく問題文の中へ入力欄を差し込む（ruby対応）。
+  // 差し込めた場合は下の入力欄は隠し、差し込めない場合だけ従来の別欄を使う。
+  const qEl = $("quiz-question");
+  qEl.innerHTML = "";
+  let inlineUsed = false;
   if (isFillin) {
-    $("quiz-answer-text").value = "";
+    inlineUsed = renderFillinQuestionV221(qEl, q, () => {
+      const inp = document.createElement("input");
+      inp.type = "text"; inp.id = "quiz-inline-v221"; inp.className = "inline-blank";
+      inp.autocomplete = "off"; inp.placeholder = "ここに入る言葉";
+      inp.style.cssText = "display:inline-block;width:9em;max-width:60vw;margin:0 .2em";
+      return inp;
+    });
+    if (!inlineUsed) setQTextV221(qEl, q);
+    const txt = $("quiz-answer-text");
+    if (txt) { txt.value = ""; txt.hidden = !!inlineUsed; }
+    const lbl = $("quiz-fillin").querySelector("label");
+    if (lbl) lbl.hidden = !!inlineUsed;
   } else {
+    setQTextV221(qEl, q);
     q.choices.forEach((c, i) => {
       const b = document.createElement("button");
       b.className = "choice";
-      b.textContent = c;
+      setChoiceTextV221(b, q, i, c);
       b.addEventListener("click", () => answerCurrent(i, c));
       box.appendChild(b);
     });
   }
+  // v2.21 柱1: 「わからない」ボタン（回答前に表示。テンポ復習は自動進行のため対象外）
+  const dkWrap = $("quiz-dontknow-v221");
+  if (dkWrap) dkWrap.hidden = session.kind === "tempo";
   if (q.stock_id) markServed(q.stock_id);
   if (session.kind === "tempo") startTempoTimer();
 }
@@ -2298,7 +2418,8 @@ async function answerCurrent(selectedIndex, selectedText) {
   const q = session.items[session.idx];
   let isCorrect;
   if (q.format === "fillin") {
-    const input = $("quiz-answer-text").value;
+    const inlineEl = document.getElementById("quiz-inline-v221");
+    const input = inlineEl ? inlineEl.value : $("quiz-answer-text").value;
     selectedText = input;
     selectedIndex = -1;
     isCorrect = normalizeText(input) === normalizeText(q.answer_text);
@@ -2325,9 +2446,10 @@ async function answerCurrent(selectedIndex, selectedText) {
   }
   fb.innerHTML += quizTopicFeedbackHtmlV218(q);
   const ex = $("quiz-explanation");
-  ex.textContent = (q.explanation || "") + textbookLineV27(q);
-  ex.hidden = !ex.textContent;
+  setExpHtmlV221(ex, q, textbookLineV27(q));
+  ex.hidden = !(q.explanation || (rubyOn && q.explanation_ruby) || textbookLineV27(q));
   showAnswerDiagram(q);
+  const dkHide = $("quiz-dontknow-v221"); if (dkHide) dkHide.hidden = true;
   const isTempo = session.kind === "tempo";
   if (isTempo) stopTempoTimerKeepEl();
   $("quiz-next").hidden = isTempo;
@@ -2518,7 +2640,7 @@ function renderReportGuideDetail(g) {
   if (g.intro) {
     const p = document.createElement("p");
     p.style.whiteSpace = "pre-wrap";
-    p.textContent = g.intro;
+    if (rubyOn && g.intro_ruby) p.innerHTML = g.intro_ruby; else p.textContent = g.intro;
     detail.appendChild(p);
   }
   (g.questions || []).forEach((q) => {
@@ -2528,46 +2650,48 @@ function renderReportGuideDetail(g) {
     const head = document.createElement("strong");
     head.textContent = q.heading || "";
     div.appendChild(head);
-    const mk = (label, text) => {
-      if (!text) return;
+    const mk = (label, text, rubyText) => {
+      if (!text && !rubyText) return;
       const p = document.createElement("p");
       p.style.whiteSpace = "pre-wrap";
       p.innerHTML = "";
       const b = document.createElement("b");
       b.textContent = label;
       p.appendChild(b);
-      p.appendChild(document.createTextNode(text));
+      if (rubyOn && rubyText) { const sp = document.createElement("span"); sp.innerHTML = rubyText; p.appendChild(sp); }
+      else p.appendChild(document.createTextNode(text || ""));
       div.appendChild(p);
     };
     // v2.13（柱4）: 新形式 {question, answer, explanation} は問題文を常時表示し、
     // 答えと解説は details（最初は閉じる）に入れる。旧形式 {ask} は従来どおり。
     if (q.question) {
-      mk("問題：", q.question);
+      mk("問題：", q.question, q.question_ruby);
       if (q.answer || q.explanation) {
         const det = document.createElement("details");
         const sum = document.createElement("summary");
         sum.textContent = "答えと解説を見る";
         det.appendChild(sum);
-        const mkD = (label, text) => {
-          if (!text) return;
+        const mkD = (label, text, rubyText) => {
+          if (!text && !rubyText) return;
           const pp = document.createElement("p");
           pp.style.whiteSpace = "pre-wrap";
           const bb = document.createElement("b");
           bb.textContent = label;
           pp.appendChild(bb);
-          pp.appendChild(document.createTextNode(text));
+          if (rubyOn && rubyText) { const sp2 = document.createElement("span"); sp2.innerHTML = rubyText; pp.appendChild(sp2); }
+          else pp.appendChild(document.createTextNode(text || ""));
           det.appendChild(pp);
         };
-        mkD("答え：", q.answer);
-        mkD("解説：", q.explanation);
+        mkD("答え：", q.answer, q.answer_ruby);
+        mkD("解説：", q.explanation, q.explanation_ruby);
         div.appendChild(det);
       }
-      mk("覚えるポイント：", q.points);
-      mk("教科書のどこか：", q.textbook);
+      mk("覚えるポイント：", q.points, q.points_ruby);
+      mk("教科書のどこか：", q.textbook, q.textbook_ruby);
     } else {
-      mk("何を聞かれているか：", q.ask);
-      mk("答えのポイント：", q.points);
-      mk("教科書のどこか：", q.textbook);
+      mk("何を聞かれているか：", q.ask, q.ask_ruby);
+      mk("答えのポイント：", q.points, q.points_ruby);
+      mk("教科書のどこか：", q.textbook, q.textbook_ruby);
     }
     detail.appendChild(div);
   });
@@ -2818,12 +2942,14 @@ function openGuide(subject, topic) {
   guideCtx = { subject: subject, topic: topic };
   const g = guideFor(subject, topic);
   $("guide-title").textContent = subject + "／" + topic + " の予習";
-  $("guide-intro").textContent = g ? (g.intro || "") :
+  // v2.21 柱2: ガイド導入のフリガナ（PC版と同じ）
+  if (g && rubyOn && g.intro_ruby) $("guide-intro").innerHTML = g.intro_ruby;
+  else $("guide-intro").textContent = g ? (g.intro || "") :
     "このテーマの予習ガイドは、まだ用意できていないよ。問題から始めてね。";
   // v1.3（項目53）: 物語風の導入（日本史・世界史のみ）
   const storyEl = $("guide-story");
   if (g && g.story_intro) {
-    storyEl.innerHTML = "<strong>📜 物語でつかむ</strong><br>" + esc(g.story_intro);
+    storyEl.innerHTML = "<strong>📜 物語でつかむ</strong><br>" + ((rubyOn && g.story_intro_ruby) ? g.story_intro_ruby : esc(g.story_intro));
     storyEl.hidden = false;
   } else {
     storyEl.hidden = true;
@@ -2835,7 +2961,7 @@ function openGuide(subject, topic) {
     g.keywords.forEach((k) => {
       const div = document.createElement("div");
       div.className = "kw-item";
-      div.innerHTML = "<strong>" + esc(k.word) + "</strong>：" + esc(k.meaning);
+      div.innerHTML = "<strong>" + ((rubyOn && k.word_ruby) ? k.word_ruby : esc(k.word)) + "</strong>：" + ((rubyOn && k.meaning_ruby) ? k.meaning_ruby : esc(k.meaning));
       kw.appendChild(div);
     });
   } else {
@@ -2937,9 +3063,10 @@ function renderWrong() {
       : (() => { try { return JSON.parse(r.choices || "[]")[r.correct_index] || ""; }
                  catch (e) { return ""; } })();
     div.innerHTML = "<span class='badge'>" + esc(r.subject) + "｜" + esc(r.topic) + "</span>" +
-      "<div class='term' style='font-size:1em'>" + esc(r.question) + "</div>" +
-      (correctText ? "<div class='meaning'>正解：<strong>" + esc(correctText) + "</strong></div>" : "") +
-      (r.explanation ? "<div class='muted'>" + esc(r.explanation) + "</div>" : "");
+      (correctText ? "<div class='meaning'>正解：<strong>" + esc(correctText) + "</strong></div>" : "");
+    const wqV221 = document.createElement("div");
+    wqV221.className = "term"; wqV221.style.fontSize = "1em"; setQTextV221(wqV221, r); div.insertBefore(wqV221, div.children[1] || null);
+    if (r.explanation || r.explanation_ruby) { const we = document.createElement("div"); we.className = "muted"; setExpHtmlV221(we, r); div.appendChild(we); }
     // v2.12: この1問だけを解き直すボタン
     const rb = document.createElement("button");
     rb.className = "secondary";
@@ -3097,6 +3224,14 @@ function startWordQuiz() {
 function renderWordQuizItem() {
   const it = wqState.items[wqState.idx];
   wqState.answered = false;
+  // v2.21 柱1: わからないボタン（表示は answerWordQuiz(-1) で不正解扱い）
+  let dkWq = document.getElementById("wq-dontknow-v221");
+  if (!dkWq) {
+    dkWq = makeDontKnowBtnV221(() => answerWordQuiz(-1));
+    dkWq.id = "wq-dontknow-v221"; dkWq.style.width = "100%";
+    $("wq-choices").parentNode.insertBefore(dkWq, $("wq-next"));
+  }
+  dkWq.hidden = false;
   $("wq-count").textContent = (wqState.idx + 1) + " / " + wqState.items.length + " 問目";
   $("wq-question").textContent = wqState.mode === "meaning2term" ? it.card.meaning : it.card.term;
   $("wq-feedback").textContent = "";
@@ -3114,6 +3249,7 @@ function renderWordQuizItem() {
 function answerWordQuiz(i) {
   if (!wqState || wqState.answered) return;
   wqState.answered = true;
+  const dkWqHide = document.getElementById("wq-dontknow-v221"); if (dkWqHide) dkWqHide.hidden = true;
   const it = wqState.items[wqState.idx];
   const ok = i === it.correct;
   if (ok) wqState.score += 1;
@@ -3294,7 +3430,9 @@ function renderExamRunItem() {
   const ans = examRun.answers[examRun.current];
   $("exam-progress").textContent = (examRun.current + 1) + " / " + examRun.items.length + " 問";
   $("exam-run-subject").textContent = examRun.subject || "全科目ミックス";
-  $("exam-question").textContent = q.question;
+  // v2.21 柱2: フリガナ表示（fillin は従来どおり。PC版 renderExamQuestion と同じ）
+  if (q.format === "fillin") $("exam-question").textContent = q.question;
+  else setQTextV221($("exam-question"), q);
   const examBadgesV218 = $("exam-badges-v218");
   if (examBadgesV218) examBadgesV218.innerHTML = questionBadgesHtmlV218(q);
   $("exam-run-message").textContent = "";
@@ -3308,7 +3446,7 @@ function renderExamRunItem() {
     q.choices.forEach((c, i) => {
       const b = document.createElement("button");
       b.className = "choice" + (ans.selected_index === i ? " selected" : "");
-      b.textContent = c;
+      setChoiceTextV221(b, q, i, c);
       b.addEventListener("click", () => {
         examRun.answers[examRun.current].selected_index = i;
         [...box.children].forEach((x, j) => x.classList.toggle("selected", j === i));
@@ -3317,6 +3455,18 @@ function renderExamRunItem() {
       box.appendChild(b);
     });
   }
+  // v2.21 柱1: わからない（この問題を無回答にして次へ。採点時に不正解として記録される）
+  let dkOld = document.getElementById("exam-dontknow-v221");
+  if (dkOld) dkOld.remove();
+  const dkExam = makeDontKnowBtnV221(() => {
+    saveExamAnswerFromUI();
+    if (q.format === "fillin") { examRun.answers[examRun.current].answer_text = ""; const fi = $("exam-fillin-input"); if (fi) fi.value = ""; }
+    else examRun.answers[examRun.current].selected_index = -1;
+    if (examRun.current < examRun.items.length - 1) { examRun.current += 1; renderExamRunItem(); }
+    else { renderExamNav(); toast("「わからない」にしたよ。採点すると不正解になるよ"); }
+  });
+  dkExam.id = "exam-dontknow-v221"; dkExam.style.width = "100%"; dkExam.style.marginTop = ".5em";
+  $("exam-nav").parentNode.insertBefore(dkExam, $("exam-nav"));
   $("exam-prev").disabled = examRun.current === 0;
   $("exam-next").disabled = examRun.current === examRun.items.length - 1;
   renderExamNav();
@@ -3369,11 +3519,17 @@ async function submitExamRun(auto) {
       : (r.selected_index >= 0 && q.choices[r.selected_index] != null
           ? q.choices[r.selected_index] : "（無回答）");
     div.innerHTML = "<span class='badge'>" + esc(q.subject) + "｜" + esc(q.topic) + "</span>" + questionBadgesHtmlV218(q) + " " +
-      (r.is_correct ? "<span class='ok'>⭕ 正解</span>" : "<span class='bad'>❌ 不正解</span>") +
-      "<div class='term' style='font-size:1em'>" + (i + 1) + ". " + esc(q.question) + "</div>" +
+      (r.is_correct ? "<span class='ok'>⭕ 正解</span>" : "<span class='bad'>❌ 不正解</span>");
+    const eqV221 = document.createElement("div");
+    eqV221.className = "term"; eqV221.style.fontSize = "1em";
+    const eqNum = document.createTextNode((i + 1) + ". "); eqV221.appendChild(eqNum);
+    const eqSpan = document.createElement("span"); setQTextV221(eqSpan, q); eqV221.appendChild(eqSpan);
+    div.appendChild(eqV221);
+    const eexpV221 = document.createElement("div");
+    eexpV221.className = "muted"; setExpHtmlV221(eexpV221, q); if (q.explanation || q.explanation_ruby) div.appendChild(eexpV221);
+    div.innerHTML +=
       "<div class='meaning'>あなたの答え：" + esc(yourText) + "<br>正解：" +
-      "<strong>" + esc(correctText) + "</strong></div>" +
-      (q.explanation ? "<div class='muted'>" + esc(q.explanation) + "</div>" : "");
+      "<strong>" + esc(correctText) + "</strong></div>";
     /* v1.6: 模擬試験の結果でも「この問題を出さない」が使えるように（PC版 v0.9.12 と同じ） */
     if (!r.is_correct && q.stock_id) {
       const hb = document.createElement("button");
@@ -3733,9 +3889,9 @@ function renderPairs() {
     sec.innerHTML = "<h3>" + esc(p.subject) + "｜" + p.terms.map(esc).join(" と ") +
       // v2.5: チャット連携で追加した組には印を付ける
       (p.userAdded ? " <span class='muted' style='font-size:.8em'>（チャット連携で追加）</span>" : "") + "</h3>" +
-      p.details.map((d) => "<div><strong>" + esc(d.term) + "</strong>：" +
-        esc(d.description) + "</div>").join("") +
-      (p.key_point ? "<div class='pair-key'>見分けポイント：" + esc(p.key_point) + "</div>" : "");
+      p.details.map((d) => "<div><strong>" + ((rubyOn && d.term_ruby) ? d.term_ruby : esc(d.term)) + "</strong>：" +
+        ((rubyOn && d.description_ruby) ? d.description_ruby : esc(d.description)) + "</div>").join("") +
+      (p.key_point ? "<div class='pair-key'>見分けポイント：" + ((rubyOn && p.key_point_ruby) ? p.key_point_ruby : esc(p.key_point)) + "</div>" : "");
     el.appendChild(sec);
   });
 }
@@ -3763,6 +3919,14 @@ function startPairsQuiz() {
 function renderPairsQuizItem() {
   const q = cpQuiz.items[cpQuiz.idx];
   cpQuiz.answered = false;
+  // v2.21 柱1: わからないボタン
+  let dkCp = document.getElementById("cp-dontknow-v221");
+  if (!dkCp) {
+    dkCp = makeDontKnowBtnV221(() => answerPairsQuiz(dkCp, "__dontknow_v221__"));
+    dkCp.id = "cp-dontknow-v221"; dkCp.style.width = "100%";
+    $("cp-quiz-choices").parentNode.insertBefore(dkCp, $("cp-quiz-next"));
+  }
+  dkCp.hidden = false;
   $("cp-quiz-count").textContent = (cpQuiz.idx + 1) + " / " + cpQuiz.items.length + " 問目";
   $("cp-quiz-question").textContent =
     "次の説明に合う用語はどれ？（" + q.pair.subject + "）\n「" + q.detail.description + "」";
@@ -3781,6 +3945,7 @@ function renderPairsQuizItem() {
 function answerPairsQuiz(btn, choice) {
   if (!cpQuiz || cpQuiz.answered) return;
   cpQuiz.answered = true;
+  const dkCpHide = document.getElementById("cp-dontknow-v221"); if (dkCpHide) dkCpHide.hidden = true;
   const q = cpQuiz.items[cpQuiz.idx];
   const ok = choice === q.correct;
   if (ok) cpQuiz.score += 1; else cpQuiz.missed.push(q.pair);
@@ -3912,6 +4077,13 @@ document.querySelectorAll("#tabbar button").forEach((b) => {
 $("theme-subject").addEventListener("change", renderThemes);
 $("quiz-next").addEventListener("click", nextQuizItem);
 $("quiz-submit-text").addEventListener("click", () => answerCurrent(-1, ""));
+$("quiz-dontknow-btn-v221").addEventListener("click", () => {
+  // v2.21 柱1: 不正解として記録する（fillin は空欄扱い、選択式は -1）
+  if (!session || session.answered) return;
+  const q = session.items[session.idx];
+  if (q.format === "fillin") { const t = $("quiz-answer-text"); if (t) t.value = "わからない"; const il = document.getElementById("quiz-inline-v221"); if (il) il.value = "わからない"; }
+  answerCurrent(-1, "わからない");
+});
 $("quiz-quit").addEventListener("click", () => {
   stopTempoTimer();
   session = null;
@@ -4048,7 +4220,7 @@ fillPairSubjects();
   });
 })();
 /* ================= v1.7: レポートの問題を解く（スマホ版） ================= */
-let rqState = { items: [], pos: 0, label: "", current: null, answered: false };
+let rqState = { items: [], pos: 0, label: "", current: null, answered: false, prevSelfCheck: null };
 function rqSets() { return window.SSAI_REPORT_QUESTIONS || []; }
 function renderRqList() {
   showView("rq");
@@ -4082,6 +4254,7 @@ function openRqSet(subject, reportNo) {
   if (!set) { toast("このレポートの問題はまだないよ"); return; }
   rqState.items = (set.questions || []).map((q, i) => ({ set: set, q: q, index: i }));
   rqState.pos = 0;
+  rqState.prevSelfCheck = null; rqState.selfCheckRedo = null; rqState.pendingMark = null;
   rqState.label = subject + " レポート" + reportNo;
   showView("rq");
   $("rq-list").innerHTML = "";
@@ -4095,6 +4268,10 @@ function rqPrepare(item) {
     answer_text: q.answer_text || "", stock_id: "", choices: [], correct: -1 };
   base._orig_format = q.format;
   base._report_no = item.set.report_no;
+  // v2.21 柱2: ruby フィールドを引き継ぐ（choices_ruby は並べ替え後に付け直す）
+  base.question_ruby = q.question_ruby || null;
+  base.explanation_ruby = q.explanation_ruby || null;
+  base._choices_ruby_src = q.choices_ruby || null;
   annotateQuestionV218(base, { kind: "report", report_no: item.set.report_no, raw_format: q.format });
   if (q.format === "choice") {
     const choices = q.choices || [];
@@ -4106,6 +4283,10 @@ function rqPrepare(item) {
     const order = shuffleArr(choices.map((c, i) => i));
     base.choices = order.map((i) => choices[i]);
     base.correct = order.indexOf(ci);
+    if (Array.isArray(base._choices_ruby_src)) {
+      base.choices_ruby = order.map((i) => base._choices_ruby_src[i] || null);
+      if (!base.choices_ruby.some(Boolean)) base.choices_ruby = null;
+    }
     if (ci >= 0 && !base.answer_text) base.answer_text = choices[ci];
   }
   return base;
@@ -4115,30 +4296,62 @@ function renderRqItem() {
   const item = rqState.items[rqState.pos];
   if (!item) {
     body.innerHTML = "<p><strong>全部終わりました。お疲れさま。</strong></p>";
+    // v2.21 柱3: 最後の問題が自己チェックだった場合は、終わりの画面からも戻れる
+    if (rqState.prevSelfCheck && rqState.prevSelfCheck.pos === rqState.items.length - 1) {
+      const backEnd = document.createElement("button");
+      backEnd.className = "secondary"; backEnd.style.width = "100%"; backEnd.style.marginTop = ".6em";
+      backEnd.textContent = "↩ 1つ前の問題（記述）に戻って判定を付け直す";
+      backEnd.addEventListener("click", () => {
+        const prev = rqState.prevSelfCheck;
+        rqState.pos = prev.pos; rqState.selfCheckRedo = prev;
+        renderRqItem();
+      });
+      body.appendChild(backEnd);
+    }
     return;
   }
   rqState.answered = false;
+  const redo = (rqState.selfCheckRedo && rqState.selfCheckRedo.pos === rqState.pos) ? rqState.selfCheckRedo : null;
+  if (redo) rqState.selfCheckRedo = null;
   const q = rqPrepare(item);
   rqState.current = q;
   body.innerHTML = "";
   const prog = document.createElement("p");
   prog.className = "muted";
   prog.textContent = rqState.label + "：" + (rqState.pos + 1) + "問目 / 全" + rqState.items.length +
-    "問（あと" + (rqState.items.length - rqState.pos - 1) + "問）";
+    "問（あと" + (rqState.items.length - rqState.pos - 1) + "問）" + (redo ? "（判定の付け直し中：前に付けた記録はそのまま残り、点数には影響しないよ）" : "");
   body.appendChild(prog);
   const head = document.createElement("p");
   head.innerHTML = "<strong>" + esc(item.q.heading || "") + "</strong>";
   body.appendChild(head);
   const qt = document.createElement("div");
   qt.className = "qtext";
-  qt.textContent = item.q.question;
+  setQTextV221(qt, item.q);
   body.appendChild(qt);
   body.appendChild(questionBadgesElV218(q));
   const fb = document.createElement("div");
   fb.id = "rq-feedback";
   body.appendChild(fb);
+  // v2.21 柱3: 直前が自己チェック問題だったら「1つ前に戻る」を出す
+  if (rqState.prevSelfCheck && rqState.prevSelfCheck.pos === rqState.pos - 1) {
+    const backBtn = document.createElement("button");
+    backBtn.className = "secondary"; backBtn.style.width = "100%"; backBtn.style.marginBottom = ".6em";
+    backBtn.textContent = "↩ 1つ前の問題（記述）に戻って判定を付け直す";
+    backBtn.addEventListener("click", () => {
+      const prev = rqState.prevSelfCheck;
+      rqState.pos = prev.pos; rqState.selfCheckRedo = prev;
+      renderRqItem();
+    });
+    body.insertBefore(backBtn, fb);
+  }
   const finish = (html) => {
+    // v2.21 柱2: 解説は ruby 対応で出す（html 側に正誤文が入るため、解説部分だけ別要素にする）
     fb.innerHTML = html;
+    if (q.explanation || q.explanation_ruby) {
+      const expP = document.createElement("p");
+      if (rubyOn && q.explanation_ruby) expP.innerHTML = q.explanation_ruby; else expP.textContent = q.explanation || "";
+      fb.appendChild(expP);
+    }
     if (fb.scrollIntoView) setTimeout(() => fb.scrollIntoView({ behavior: "smooth", block: "start" }), 50);
     const nb = document.createElement("button");
     nb.className = "primary";
@@ -4159,7 +4372,7 @@ function renderRqItem() {
     q.choices.forEach((c, i) => {
       const b = document.createElement("button");
       b.className = "choice";
-      b.textContent = c;
+      setChoiceTextV221(b, q, i, c);
       b.addEventListener("click", async () => {
         if (rqState.answered) return;
         rqState.answered = true;
@@ -4167,16 +4380,25 @@ function renderRqItem() {
         rqState.lastAnswer = { myAnswer: c, isCorrect: ok, correctText: q.choices[q.correct] || "" };
         await recordAnswer(q, i, c, ok, null);
         finish((ok ? "<p><span class='ok'>⭕ 正解だよ</span></p>" :
-          "<p><span class='bad'>❌ 残念</span>　正解は「" + esc(q.choices[q.correct] || "") + "」だよ。</p>") +
-          "<p>" + esc(q.explanation || "") + "</p>");
+          "<p><span class='bad'>❌ 残念</span>　正解は「" + esc(q.choices[q.correct] || "") + "」だよ。</p>"));
       });
       body.insertBefore(b, fb);
     });
+    // v2.21 柱1: わからない
+    const dk = makeDontKnowBtnV221(async () => {
+      if (rqState.answered) return;
+      rqState.answered = true;
+      rqState.lastAnswer = { myAnswer: "わからない", isCorrect: false, correctText: q.choices[q.correct] || "" };
+      await recordAnswer(q, -1, "わからない", false, null);
+      finish("<p><span class='bad'>❌ 不正解</span>　正解は「" + esc(q.choices[q.correct] || "") + "」だよ。</p>");
+    });
+    body.insertBefore(dk, fb);
   } else if (item.q.format === "essay") {
     const ta = document.createElement("textarea");
     ta.rows = 5; ta.style.width = "100%"; ta.setAttribute("autocomplete", "off");
     ta.placeholder = "ここに答えを書いてね" + (item.q.min_chars ? "（" + item.q.min_chars + "字以上" : "") +
       (item.q.ending ? "・文末は「" + item.q.ending + "」" : "") + "）";
+    if (redo) ta.value = redo.myAnswer || "";
     body.insertBefore(ta, fb);
     const sb = document.createElement("button");
     sb.className = "primary"; sb.style.width = "100%";
@@ -4184,27 +4406,53 @@ function renderRqItem() {
     sb.addEventListener("click", () => {
       if (rqState.answered) return;
       if (!ta.value.trim()) { toast("答えを書いてから押してね"); return; }
-      fb.innerHTML = "<p><strong>模範解答：</strong>" + esc(item.q.answer_text || "") + "</p><p>" +
-        esc(item.q.explanation || "") + "</p>";
+      fb.innerHTML = "";
+      const mp = document.createElement("p");
+      const mbold = document.createElement("strong"); mbold.textContent = "模範解答："; mp.appendChild(mbold);
+      mp.appendChild(document.createTextNode(item.q.answer_text || ""));
+      fb.appendChild(mp);
+      if (item.q.explanation || item.q.explanation_ruby) {
+        const ep = document.createElement("p");
+        if (rubyOn && item.q.explanation_ruby) ep.innerHTML = item.q.explanation_ruby; else ep.textContent = item.q.explanation || "";
+        fb.appendChild(ep);
+      }
+      const paintMark = () => {
+        okB.className = "secondary"; ngB.className = "secondary";
+        if (rqState.pendingMark === true) okB.className = "primary";
+        if (rqState.pendingMark === false) ngB.className = "primary";
+      };
       const okB = document.createElement("button");
-      okB.className = "secondary"; okB.style.width = "100%";
+      okB.style.width = "100%";
       okB.textContent = "書けた";
-      okB.addEventListener("click", async () => {
-        rqState.answered = true;
-        rqState.lastAnswer = { myAnswer: ta.value, isCorrect: true, correctText: item.q.answer_text || "" };
-        await recordAnswer(q, -1, ta.value, true, null);
-        finish("<p>記録したよ。</p>");
-      });
       const ngB = document.createElement("button");
-      ngB.className = "secondary"; ngB.style.width = "100%"; ngB.style.marginTop = ".4em";
+      ngB.style.width = "100%"; ngB.style.marginTop = ".4em";
       ngB.textContent = "まだ書けない";
-      ngB.addEventListener("click", async () => {
+      // v2.21 柱3: 照合画面の中では何度でも付け直せる。確定は「次へ進む」ときに1回だけ記録する。
+      rqState.pendingMark = redo ? redo.isCorrect : null;
+      okB.addEventListener("click", () => { rqState.pendingMark = true; paintMark(); showConfirm(); });
+      ngB.addEventListener("click", () => { rqState.pendingMark = false; paintMark(); showConfirm(); });
+      const confirmB = document.createElement("button");
+      confirmB.className = "primary"; confirmB.style.width = "100%"; confirmB.style.marginTop = ".6em";
+      confirmB.textContent = "この判定で記録して次へ";
+      confirmB.hidden = true;
+      const showConfirm = () => { confirmB.hidden = false; paintMark(); };
+      if (redo) showConfirm();
+      confirmB.addEventListener("click", async () => {
+        if (rqState.answered || rqState.pendingMark == null) return;
         rqState.answered = true;
-        rqState.lastAnswer = { myAnswer: ta.value, isCorrect: false, correctText: item.q.answer_text || "" };
-        await recordAnswer(q, -1, ta.value, false, null);
-        finish("<p>記録したよ。模範解答をもう一度見ておこう。</p>");
+        const isOk = !!rqState.pendingMark;
+        rqState.lastAnswer = { myAnswer: ta.value, isCorrect: isOk, correctText: item.q.answer_text || "" };
+        if (!redo) {
+          await recordAnswer(q, -1, ta.value, isOk, null);
+          rqState.prevSelfCheck = { pos: rqState.pos, myAnswer: ta.value, isCorrect: isOk };
+        } else {
+          // 付け直し: 既に記録済みなので二重記録しない（attempts は履歴として残す）
+          rqState.prevSelfCheck = { pos: rqState.pos, myAnswer: ta.value, isCorrect: isOk };
+        }
+        rqState.pendingMark = null;
+        finish("<p>記録したよ。" + (isOk ? "" : "模範解答をもう一度見ておこう。") + "</p>");
       });
-      fb.appendChild(okB); fb.appendChild(ngB);
+      fb.appendChild(okB); fb.appendChild(ngB); fb.appendChild(confirmB);
     });
     body.insertBefore(sb, fb);
   } else {
@@ -4228,10 +4476,19 @@ function renderRqItem() {
       rqState.lastAnswer = { myAnswer: joined, isCorrect: ok, correctText: item.q.answer_text || "" };
       await recordAnswer(q, -1, joined, ok, null);
       finish((ok ? "<p><span class='ok'>⭕ 正解だよ</span></p>" :
-        "<p><span class='bad'>❌ 残念</span>　正解は「" + esc(item.q.answer_text || "") + "」だよ。</p>") +
-        "<p>" + esc(q.explanation || "") + "</p>");
+        "<p><span class='bad'>❌ 残念</span>　正解は「" + esc(item.q.answer_text || "") + "」だよ。</p>"));
     });
     body.insertBefore(sb, fb);
+    // v2.21 柱1: わからない（入力式でも使える）
+    const dk2 = makeDontKnowBtnV221(async () => {
+      if (rqState.answered) return;
+      rqState.answered = true;
+      rqState.lastAnswer = { myAnswer: "わからない", isCorrect: false, correctText: item.q.answer_text || "" };
+      await recordAnswer(q, -1, "わからない", false, null);
+      finish("<p><span class='bad'>❌ 不正解</span>　正解は「" + esc(item.q.answer_text || "") + "」だよ。</p>");
+    });
+    dk2.style.width = "100%"; dk2.style.marginTop = ".4em";
+    body.insertBefore(dk2, fb);
   }
 }
 async function askMuseForRq(item, fb) {
@@ -4475,7 +4732,7 @@ function renderSubjectReviewPhoneV20(subject) {
   const terms = (window.SSAI_TERMS || []).filter((t) => t.subject === subject);
   const sec3 = document.createElement("div");
   sec3.innerHTML = "<h4>3. 用語カード（" + terms.length + "語）</h4>" + (terms.length
-    ? terms.map((t) => "<details><summary>" + esc(t.word) + (t.reading ? "（" + esc(t.reading) + "）" : "") + "</summary><p>" + esc(t.meaning || "") + "</p></details>").join("")
+    ? terms.map((t) => "<details><summary>" + ((rubyOn && t.word_ruby) ? t.word_ruby : esc(t.word)) + (t.reading ? "（" + esc(t.reading) + "）" : "") + "</summary><p>" + ((rubyOn && t.meaning_ruby) ? t.meaning_ruby : esc(t.meaning || "")) + "</p></details>").join("")
     : "<p class='muted'>用語カードはないよ。</p>");
   body.appendChild(sec3);
   // 4. 間違えた問題
@@ -4488,7 +4745,7 @@ function renderSubjectReviewPhoneV20(subject) {
     ? wrongs.map((r) => {
         let ans = r.answer_text || "";
         if (!ans && r.format === "choice") { try { ans = (JSON.parse(r.choices || "[]"))[r.correct_index] || ""; } catch (e) { ans = ""; } }
-        return "<div class='item'><div class='body'><strong>" + esc(r.question) + "</strong><br><span class='muted'>答え：" + esc(ans) + "</span></div></div>";
+        return "<div class='item'><div class='body'><strong>" + ((rubyOn && r.question_ruby) ? r.question_ruby : esc(r.question)) + "</strong><br><span class='muted'>答え：" + esc(ans) + "</span></div></div>";
       }).join("")
     : "<p class='muted'>間違えた問題はないよ。</p>");
   body.appendChild(sec4);
@@ -4910,7 +5167,7 @@ function renderMcQuestionPhoneV20() {
   }
   const qt = document.createElement("div");
   qt.className = "qtext";
-  qt.textContent = item.question;
+  setQTextV221(qt, item);
   body.appendChild(qt);
   body.appendChild(questionBadgesElV218(item));
   const fb = document.createElement("div");
@@ -4945,10 +5202,10 @@ function renderMcQuestionPhoneV20() {
     try { mcSaveProgressV218(st); } catch (e) {}
     const ansText = item.format === "choice" ? (item.choices[item.correct] || "") : (item.answer_text || "");
     fb.innerHTML = "<p><strong>" + (correct ? "⭕ 正解！" : "❌ 不正解") + "</strong></p><p>答え：" + esc(ansText) + "</p>" +
-      /* v2.18 追加要望: テーマ名は回答前の見出しには出さず、答えた後のここで出す
-         （レポート問題の topic は「レポート{番号}」でテーマ名ではないので除く） */
-      (item.topic && !/^レポート\d+$/.test(item.topic) ? "<p class='muted'>テーマ：" + esc(item.topic) + "</p>" : "") +
-      (item.explanation ? "<p class='muted'>" + esc(item.explanation) + "</p>" : "");
+      (item.topic && !/^レポート\d+$/.test(item.topic) ? "<p class='muted'>テーマ：" + esc(item.topic) + "</p>" : "");
+    if (item.explanation || item.explanation_ruby) {
+      const mexp = document.createElement("p"); mexp.className = "muted"; setExpHtmlV221(mexp, item); fb.appendChild(mexp);
+    }
     const next = document.createElement("button");
     next.className = "primary";
     next.textContent = st.pos + 1 < st.items.length ? "次の問題へ" : "結果を見る";
@@ -4963,7 +5220,7 @@ function renderMcQuestionPhoneV20() {
     (item.choices || []).forEach((c, i) => {
       const b = document.createElement("button");
       b.className = "choice";
-      b.textContent = c;
+      setChoiceTextV221(b, item, i, c);
       b.addEventListener("click", () => finish(i, c, i === item.correct));
       body.appendChild(b);
     });
@@ -6173,7 +6430,9 @@ function renderRexamRunItemV214() {
   // セットの題名は選択画面（rexam-set-info-v214）側では従来どおり表示する。
   $("rexam-run-title-v214").textContent = rexamRunV214.subject + " レポート" + rexamRunV214.reportNo;
   $("rexam-heading-v214").textContent = q.heading || "";
-  $("rexam-question-v214").textContent = q.question;
+  // v2.21 柱2: フリガナ表示（fillin/essay は従来どおり入力欄を使う）
+  if (q.format === "choice") setQTextV221($("rexam-question-v214"), q);
+  else $("rexam-question-v214").textContent = q.question;
   const rexamBadgesV218 = $("rexam-badges-v218");
   if (rexamBadgesV218) rexamBadgesV218.innerHTML = questionBadgesHtmlV218(q);
   $("rexam-run-message-v214").textContent = "";
@@ -6187,7 +6446,7 @@ function renderRexamRunItemV214() {
     q.choices.forEach((c, i) => {
       const b = document.createElement("button");
       b.className = "choice" + (ans.selected_index === i ? " selected" : "");
-      b.textContent = c;
+      setChoiceTextV221(b, q, i, c);
       b.addEventListener("click", () => {
         rexamRunV214.answers[rexamRunV214.current].selected_index = i;
         [...box.children].forEach((x, j) => x.classList.toggle("selected", j === i));
@@ -6213,6 +6472,20 @@ function renderRexamRunItemV214() {
       inp.addEventListener("input", () => rexamCollectAnswerV214());
       fillBox.appendChild(inp);
     }
+  }
+  // v2.21 柱1: わからない（記述は対象外＝自己照合形式のため）
+  let rdkOld = document.getElementById("rexam-dontknow-v221");
+  if (rdkOld) rdkOld.remove();
+  if (q.format !== "essay") {
+    const dkRexam = makeDontKnowBtnV221(() => {
+      rexamCollectAnswerV214();
+      if (q.format === "choice") rexamRunV214.answers[rexamRunV214.current].selected_index = -1;
+      else { rexamRunV214.answers[rexamRunV214.current].answer_text = ""; rexamRunV214.answers[rexamRunV214.current].parts = []; }
+      if (rexamRunV214.current < rexamRunV214.items.length - 1) { rexamRunV214.current += 1; renderRexamRunItemV214(); }
+      else { renderRexamNavV214(); toast("「わからない」にしたよ。採点すると不正解になるよ"); }
+    });
+    dkRexam.id = "rexam-dontknow-v221"; dkRexam.style.width = "100%"; dkRexam.style.marginTop = ".5em";
+    $("rexam-nav-v214").parentNode.insertBefore(dkRexam, $("rexam-nav-v214"));
   }
   $("rexam-prev-v214").disabled = rexamRunV214.current === 0;
   $("rexam-next-v214").disabled = rexamRunV214.current === rexamRunV214.items.length - 1;
@@ -6319,6 +6592,11 @@ function renderRexamResultV214(finalized) {
       "点</strong>（記述を除く）。記述の自己照合をすると、100点満点の結果が確定するよ。";
   }
   $("rexam-result-breakdown-v214").innerHTML = rexamBreakdownHtmlV214(rexamBreakdownV214(finalized));
+  // v2.21 柱3: 「1つ前の記述の判定に戻る」ボタン（未確定・記述があるときだけ出す。
+  // 照合画面自体が全記述を並べて付け直せるため、戻る操作は照合パネルの先頭へ
+  // スクロールして直前の記述を目立たせる形にする）
+  const backOneV221 = $("rexam-back-one-v221");
+  if (backOneV221) backOneV221.hidden = finalized || !(rexamRunV214.essays || []).length;
   // 記述の自己照合パネル
   const panel = $("rexam-selfcheck-panel-v214");
   const hasEssay = (rexamRunV214.essays || []).length > 0;
@@ -6329,11 +6607,20 @@ function renderRexamResultV214(finalized) {
     rexamRunV214.essays.forEach((e) => {
       const div = document.createElement("div");
       div.className = "card-term";
-      div.innerHTML = "<div class='term' style='font-size:1em'>" + (e.idx + 1) + ". " + esc(e.q.question) +
-        "（" + e.q.points + "点）</div>" +
-        "<div class='meaning'>あなたの答え：" + esc(e.my_answer || "（無回答）") + "</div>" +
-        "<div class='meaning'>模範解答：<strong>" + esc(e.q.answer_text || "") + "</strong></div>" +
-        (e.q.explanation ? "<div class='muted'>観点：" + esc(e.q.explanation) + "</div>" : "");
+      div.innerHTML = "<div class='meaning'>あなたの答え：" + esc(e.my_answer || "（無回答）") + "</div>" +
+        "<div class='meaning'>模範解答：<strong>" + esc(e.q.answer_text || "") + "</strong></div>";
+      const scq = document.createElement("div");
+      scq.className = "term"; scq.style.fontSize = "1em";
+      scq.appendChild(document.createTextNode((e.idx + 1) + ". "));
+      const scqSpan = document.createElement("span"); setQTextV221(scqSpan, e.q); scq.appendChild(scqSpan);
+      scq.appendChild(document.createTextNode("（" + e.q.points + "点）"));
+      div.insertBefore(scq, div.firstChild);
+      if (e.q.explanation || e.q.explanation_ruby) {
+        const sce = document.createElement("div"); sce.className = "muted";
+        sce.appendChild(document.createTextNode("観点："));
+        const sceSpan = document.createElement("span"); setExpHtmlV221(sceSpan, e.q); sce.appendChild(sceSpan);
+        div.appendChild(sce);
+      }
       const row = document.createElement("div");
       row.className = "row";
       row.style.marginTop = ".5em";
@@ -6375,10 +6662,16 @@ function renderRexamResultV214(finalized) {
       : (ans.answer_text || "（無回答）");
     div.innerHTML = "<span class='badge'>" + esc(q.subject) + "｜" + esc(q.topic) + "｜" +
       esc(REXAM_FORMAT_LABELS_V214[q.raw_format] || q.raw_format) + " " + q.points + "点</span>" + questionBadgesHtmlV218(q) + " " + mark +
-      "<div class='term' style='font-size:1em'>" + (i + 1) + ". " + esc(q.question) + "</div>" +
       "<div class='meaning'>あなたの答え：" + esc(yourText) + "<br>正解・模範解答：<strong>" +
-      esc(correctText) + "</strong></div>" +
-      (q.explanation ? "<div class='muted'>" + esc(q.explanation) + "</div>" : "");
+      esc(correctText) + "</strong></div>";
+    const rqV221 = document.createElement("div");
+    rqV221.className = "term"; rqV221.style.fontSize = "1em";
+    rqV221.appendChild(document.createTextNode((i + 1) + ". "));
+    const rqSpan = document.createElement("span"); setQTextV221(rqSpan, q); rqV221.appendChild(rqSpan);
+    div.insertBefore(rqV221, div.children[1] || null);
+    if (q.explanation || q.explanation_ruby) {
+      const rexp = document.createElement("div"); rexp.className = "muted"; setExpHtmlV221(rexp, q); div.appendChild(rexp);
+    }
     itemsEl.appendChild(div);
   });
 }
@@ -6629,6 +6922,30 @@ function serveKanjiV214() {
   inp.type = "text"; inp.id = "kanji-answer-v214"; inp.setAttribute("autocomplete", "off");
   inp.placeholder = "読みを平仮名で入力してね";
   body.appendChild(inp);
+  // v2.21 柱1: わからない（不正解として記録し、読みと解説を表示）
+  const dkKanji = makeDontKnowBtnV221(async () => {
+    if (!kanjiStateV214 || kanjiStateV214.answered) return;
+    kanjiStateV214.answered = true;
+    inp.disabled = true;
+    const sbEl = body.querySelector("button.primary");
+    fb.innerHTML = "<p><span class='bad'>❌ 不正解</span>　正解は「" + esc(q.answer_text) + "」だよ。</p>" +
+      "<p>" + esc(q.explanation) + "</p>";
+    const saved = await recordAnswer(q, -1, "わからない", false, null);
+    if (!saved) {
+      const note = document.createElement("p"); note.className = "muted";
+      note.textContent = "通信できなかったので、記録はこの端末に控えたよ。つながったら自動で送るね。";
+      fb.appendChild(note);
+    }
+    renderKanjiStatusV214();
+    const nb = document.createElement("button");
+    nb.className = "primary"; nb.style.width = "100%"; nb.style.marginTop = ".6em";
+    nb.textContent = "次の漢字へ";
+    nb.addEventListener("click", serveKanjiV214);
+    fb.appendChild(nb);
+    if (fb.scrollIntoView) setTimeout(() => fb.scrollIntoView({ behavior: "smooth", block: "start" }), 50);
+  });
+  dkKanji.style.width = "100%"; dkKanji.style.marginTop = ".4em";
+  body.appendChild(dkKanji);
   const fb = document.createElement("div");
   fb.id = "kanji-feedback-v214";
   body.appendChild(fb);
@@ -6725,6 +7042,22 @@ $("rexam-abort-v214").addEventListener("click", () => {
   showView("reportexam");
 });
 $("rexam-finalize-v214").addEventListener("click", () => finalizeReportExamV214());
+$("rexam-back-one-v221").addEventListener("click", () => {
+  // v2.21 柱3: 1つ前の記述の照合カードへ戻る（判定はその場で付け直せる。
+  // 確定は finalize で essayMarks から再計算されるので古い判定は残らない）
+  if (!rexamRunV214 || !(rexamRunV214.essays || []).length) return;
+  const essays = rexamRunV214.essays;
+  const marked = essays.filter((e) => rexamRunV214.essayMarks[e.idx] != null);
+  const target = marked.length ? marked[marked.length - 1] : essays[essays.length - 1];
+  const box = $("rexam-selfcheck-v214");
+  const cards = box ? [...box.children] : [];
+  const card = cards[essays.indexOf(target)];
+  if (card) {
+    card.style.outline = "2px solid #e65100";
+    if (card.scrollIntoView) card.scrollIntoView({ behavior: "smooth", block: "start" });
+    toast("1つ前の記述の判定に戻ったよ。○×を付け直してね");
+  }
+});
 $("rexam-result-back-v214").addEventListener("click", () => showView("reportexam"));
 $("kanji-start-v214").addEventListener("click", serveKanjiV214);
 $("kanji-mode-v214").addEventListener("change", renderKanjiStatusV214);
@@ -6995,8 +7328,8 @@ function renderReportYotenV214BC(el, subject, no) {
     wrap.className = "yoten-card";
     let html = "<div class='yc-title'>📌 " + esc(topic) + " の要点</div><ol>" +
       card.points.map((p, i) =>
-        "<li><strong>" + esc(p.word) + "</strong>：" + esc(p.text) +
-        (p.exam_note ? "<br><span class='muted'>試験では：" + esc(p.exam_note) + "</span>" : "") +
+        "<li><strong>" + ((rubyOn && p.word_ruby) ? p.word_ruby : esc(p.word)) + "</strong>：" + ((rubyOn && p.text_ruby) ? p.text_ruby : esc(p.text)) +
+        (p.exam_note ? "<br><span class='muted'>試験では：" + ((rubyOn && p.exam_note_ruby) ? p.exam_note_ruby : esc(p.exam_note)) + "</span>" : "") +
         (p.diagram ? "<span class='yc-diagram' data-diagram-idx='" + i + "'></span>" : "") +
         "<span data-pair-slot='" + i + "'></span></li>").join("") + "</ol>";
     wrap.innerHTML = html;
@@ -7219,7 +7552,9 @@ function renderReadingQuestionV216() {
   const sh = shuffleChoices(q.choices || [], q.correct_index, "choice");
   const item = { subject: entry.subject, topic: entry.topic, format: "choice",
     difficulty: q.difficulty, question: q.question, choices: sh.choices,
-    correct: sh.correct, answer_text: q.answer_text || "", explanation: q.explanation || "" };
+    correct: sh.correct, answer_text: q.answer_text || "", explanation: q.explanation || "",
+    question_ruby: q.question_ruby || null, explanation_ruby: q.explanation_ruby || null,
+    choices_ruby: (q.choices_ruby && sh.choices) ? sh.choices.map((c) => { const oi = (q.choices || []).indexOf(c); return oi >= 0 ? (q.choices_ruby[oi] || null) : null; }) : null };
   st.current = item;
   const title = document.createElement("h3");
   title.textContent = entry.title;
@@ -7236,7 +7571,7 @@ function renderReadingQuestionV216() {
   body.appendChild(prog);
   const qt = document.createElement("div");
   qt.className = "qtext";
-  qt.textContent = q.question;
+  setQTextV221(qt, q);
   body.appendChild(qt);
   const fb = document.createElement("div");
   body.appendChild(fb);
@@ -7248,8 +7583,10 @@ function renderReadingQuestionV216() {
     try { await recordAnswer(item, selIdx, selText, isCorrect, null); } catch (e) {}
     const ansText = item.choices[item.correct] || item.answer_text || "";
     fb.innerHTML = "<p><strong>" + (isCorrect ? "⭕ 正解！" : "❌ 不正解") + "</strong></p>" +
-      "<p>答え：" + esc(ansText) + "</p>" +
-      (item.explanation ? "<p class='muted'>" + esc(item.explanation) + "</p>" : "");
+      "<p>答え：" + esc(ansText) + "</p>";
+    if (item.explanation || item.explanation_ruby) {
+      const rexp2 = document.createElement("p"); rexp2.className = "muted"; setExpHtmlV221(rexp2, item); fb.appendChild(rexp2);
+    }
     const reportBtn = document.createElement("button");
     reportBtn.className = "secondary";
     reportBtn.style.width = "100%";
@@ -7273,10 +7610,14 @@ function renderReadingQuestionV216() {
   item.choices.forEach((c, i) => {
     const b = document.createElement("button");
     b.className = "choice";
-    b.textContent = c;
+    setChoiceTextV221(b, item, i, c);
     b.addEventListener("click", () => finish(i, c));
     body.insertBefore(b, fb);
   });
+  // v2.21 柱1: わからない
+  const dkRead = makeDontKnowBtnV221(() => finish(-1, "わからない"));
+  dkRead.style.width = "100%";
+  body.insertBefore(dkRead, fb);
 }
 
 /* ---------- 入り口・画面遷移フック ---------- */
