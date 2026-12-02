@@ -1023,6 +1023,14 @@
 <script>
 "use strict";
 /* ============================================================
+   学習サポートAI（スマホ版）v2.22（ガイド書き直し第1弾＋記号図＋ダミー選択肢の改善）
+   v2.22: レポート理解ガイド62件分・全651項目の解説を、4部構成（①舞台
+   ②言葉の意味（読み方つき）③元の文の言い直し④答えと理由）に書き直した
+   （data/report_guides.js を再生成）。情報レポート6 第1問にアクティビティ
+   図の記号一覧の図解を追加し、レポートの問題画面で表示するようにした。
+   暗記チェックのダミー選択肢の選び方を改善した（同じレポートの答えを
+   優先・長さの近いものを優先・シードの答えは予備・答えが複数部分に
+   分かれる問題は選択式に変換せず元の形式のまま出す）。
    学習サポートAI（スマホ版）v2.21（わからないボタン全画面＋フリガナ表示＋自己チェックの戻る）
    v2.21: 柱1: 暗記チェック専用だった「わからない」ボタンを、問題を解く／
    レポートの問題／模擬試験（通常・レポート形式）／ドリル類／弱点ドリル／
@@ -4329,6 +4337,8 @@ function renderRqItem() {
   setQTextV221(qt, item.q);
   body.appendChild(qt);
   body.appendChild(questionBadgesElV218(q));
+  // v0.9.41: 図解があれば問題文の下・入力欄の前に表示する（入力欄は fb の前に差し込まれる）
+  if (item.q.diagram) body.appendChild(renderDiagram(item.q.diagram));
   const fb = document.createElement("div");
   fb.id = "rq-feedback";
   body.appendChild(fb);
@@ -4923,21 +4933,24 @@ function startMemoryCheckSyncV216(entry) {
   renderMcQuestionPhoneV20();
 }
 /* v2.18: 暗記チェック用の選択肢の材料プール。同じレポートセット内の他の
-   問題の answer_text と、同じ科目のシード fillin の answer_text を集める。 */
+   問題の answer_text と、同じ科目のシード fillin の answer_text を集める。
+   v0.9.41相当: 優先順位を付けられるよう、セット内の答え（set）と
+   シード fillin の答え（seed・予備）の2段構成で返す。重複は全体で除く。 */
 function mcChoicePoolV218(subject, reportNo) {
-  const pool = [];
+  const pool = { set: [], seed: [] };
   const seen = new Set();
-  const push = (t) => {
+  const push = (bucket, t) => {
     const v = String(t || "").trim();
     if (!v || seen.has(v)) return;
     seen.add(v);
-    pool.push(v);
+    pool[bucket].push(v);
   };
   const st = (window.SSAI_REPORT_QUESTIONS || []).find((x) => x.subject === subject && Number(x.report_no) === Number(reportNo));
-  if (st) (st.questions || []).forEach((q) => push(q.answer_text));
-  visibleSeeds().filter((sd) => sd.subject === subject && sd.format === "fillin").forEach((sd) => push(sd.answer_text));
+  if (st) (st.questions || []).forEach((q) => push("set", q.answer_text));
+  visibleSeeds().filter((sd) => sd.subject === subject && sd.format === "fillin").forEach((sd) => push("seed", sd.answer_text));
   return pool;
 }
+
 /* v2.18: fillin 系の問題を、正解＋紛らわしい選択肢で最大4択の選択式に変換する。
    正解と同一・空・重複の選択肢は除き、正解以外の選択肢が1つも作れない場合は
    null を返して出題しない。変換後も recordAnswer の記録形式（format/choices/
@@ -4947,7 +4960,41 @@ function mcToChoiceV218(prepared, pool) {
   if (prepared.format === "choice") return prepared;
   const ans = String(prepared.answer_text || "").trim();
   if (!ans) return null;
-  const distractors = shuffleArr((pool || []).filter((t) => t !== ans)).slice(0, 3);
+  /* v0.9.41相当: 答えが複数部分に分かれる問題は選択式に変換せず、
+     元の形式（fillin の入力形式）のまま出す（prepared をそのまま返す）。
+     prepared には answer_parts（配列または個数。無ければ part_count、
+     それも無ければ1）が入り得る。rqPrepare は answer_parts を引き継が
+     ないため、レポート問題では mcBuildItemsPhoneV20 が raw から付け直す。
+     答えに「／」を含む場合も複数部分の目安として変換しない。 */
+  const partCount = Array.isArray(prepared.answer_parts) ? prepared.answer_parts.length
+    : Number(prepared.answer_parts || prepared.part_count || 1);
+  if (partCount >= 2 || ans.includes("／")) return prepared;
+  /* v0.9.41相当: ダミーは優先順位つきで選ぶ。(1) 同じレポートセット内の
+     答えを優先し、(2) その中では長さが正解に近いもの（目安: 正解の文字数
+     の半分〜2倍を範囲内とし、範囲内を先に、文字数差が小さい順）を優先し、
+     (3) シードの答えは予備として最後に使う（シード内でも長さの近い順）。
+     pool が旧形式の配列の場合は全てセット内として扱う。 */
+  const tiers = (pool && !Array.isArray(pool)) ? [pool.set || [], pool.seed || []] : [pool || [], []];
+  const seenD = new Set([ans]);
+  const picked = [];
+  tiers.forEach((tier) => {
+    const cands = [];
+    tier.forEach((t) => {
+      const v = String(t || "").trim();
+      if (!v || seenD.has(v)) return;
+      seenD.add(v);
+      cands.push(v);
+    });
+    const shuffled = shuffleArr(cands);
+    shuffled.sort((a, b) => {
+      const inA = ans.length / 2 <= a.length && a.length <= ans.length * 2 ? 0 : 1;
+      const inB = ans.length / 2 <= b.length && b.length <= ans.length * 2 ? 0 : 1;
+      if (inA !== inB) return inA - inB;
+      return Math.abs(a.length - ans.length) - Math.abs(b.length - ans.length);
+    });
+    picked.push(...shuffled);
+  });
+  const distractors = picked.slice(0, 3);
   if (!distractors.length) return null;
   const choices = shuffleArr([ans].concat(distractors));
   return Object.assign({}, prepared, {
@@ -5103,7 +5150,9 @@ function mcBuildItemsPhoneV20(subject, reportNo) {
       let item = null;
       if (raw.format === "choice") item = rqPrepare({ set: st, q: raw });
       else if (raw.format === "fillin" || raw.format === "extract" || raw.format === "correction") {
-        item = mcToChoiceV218(rqPrepare({ set: st, q: raw }), pool);
+        const prep = rqPrepare({ set: st, q: raw });
+        if (raw.answer_parts != null) prep.answer_parts = raw.answer_parts;
+        item = mcToChoiceV218(prep, pool);
       }
       if (item) items.push(item);
     }
