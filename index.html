@@ -1023,6 +1023,8 @@
 <script>
 "use strict";
 /* ============================================================
+   学習サポートAI（スマホ版）v2.24（レポート問題の解説書き直し第2弾＋手作りダミー選択肢）
+   v2.24: レポート問題651問の解説を、4部構成（①舞台 ②言葉の意味（読み方つき）③元の文の言い直し④答えと理由。選択式は選択肢ごとに判定と理由まで）に書き直した（data/report_questions.js を再生成）。暗記チェックで選択式に変換される問題には、手作りのダミー選択肢（dummy_choices）を優先して使うようにし、手作りが無い問題は従来の自動選択にフォールバックする。
    学習サポートAI（スマホ版）v2.23（日本史レポート2の問題文を実物の全文に訂正）
    v2.23: 日本史レポート2の3問（第2問（7）博多の選択問題・第3問（2）・
    第3問（3））の問題文が短く縮められていたのを、本人が実物の写真で
@@ -1364,6 +1366,8 @@ function setQTextV221(el, q) {
 }
 function setExpHtmlV221(el, q, suffixText) {
   if (!el || !q) return;
+  /* v2.24: 解説は改行入りの4部構成になったため、改行をそのまま表示する */
+  el.style.whiteSpace = "pre-wrap";
   const suf = suffixText || "";
   if (rubyOn && q.explanation_ruby) {
     el.innerHTML = q.explanation_ruby + (suf ? esc(suf) : "");
@@ -4976,6 +4980,25 @@ function mcToChoiceV218(prepared, pool) {
   const partCount = Array.isArray(prepared.answer_parts) ? prepared.answer_parts.length
     : Number(prepared.answer_parts || prepared.part_count || 1);
   if (partCount >= 2 || ans.includes("／")) return prepared;
+  /* v2.24: 手作りダミー選択肢（dummy_choices）があればそれを優先して
+     使う（最大3個）。集まらなければ従来のプール選択にフォールバックする。 */
+  if (Array.isArray(prepared.dummy_choices)) {
+    const seenH = new Set([ans]);
+    const handmade = [];
+    prepared.dummy_choices.forEach((t) => {
+      const v = String(t || "").trim();
+      if (!v || seenH.has(v)) return;
+      seenH.add(v);
+      handmade.push(v);
+    });
+    if (handmade.length) {
+      const distractorsH = handmade.slice(0, 3);
+      const choicesH = shuffleArr([ans].concat(distractorsH));
+      return Object.assign({}, prepared, {
+        format: "choice", choices: choicesH, correct: choicesH.indexOf(ans), _converted_v218: true
+      });
+    }
+  }
   /* v0.9.41相当: ダミーは優先順位つきで選ぶ。(1) 同じレポートセット内の
      答えを優先し、(2) その中では長さが正解に近いもの（目安: 正解の文字数
      の半分〜2倍を範囲内とし、範囲内を先に、文字数差が小さい順）を優先し、
@@ -5159,6 +5182,7 @@ function mcBuildItemsPhoneV20(subject, reportNo) {
       else if (raw.format === "fillin" || raw.format === "extract" || raw.format === "correction") {
         const prep = rqPrepare({ set: st, q: raw });
         if (raw.answer_parts != null) prep.answer_parts = raw.answer_parts;
+        if (raw.dummy_choices != null) prep.dummy_choices = raw.dummy_choices;
         item = mcToChoiceV218(prep, pool);
       }
       if (item) items.push(item);
