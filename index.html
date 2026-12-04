@@ -1023,7 +1023,8 @@
 <script>
 "use strict";
 /* ============================================================
-   学習サポートAI（スマホ版）v2.29（選択問題の正解位置の偏りを解消）
+   学習サポートAI（スマホ版）v2.30（テンポ復習で間違えたら自動で進まない／回答後の自動スクロールを廃止）
+   v2.29（選択問題の正解位置の偏りを解消）
    v2.28（全問題に出典表示＋国語の抜き出し問題に本文の場所）
    v2.27（抜き出し問題の選択肢の形をそろえる）
    v2.27: 複数部分の抜き出し問題15件に、答えと同じ形（部分の数と字数）の手作りダミー選択肢を付けた（data/report_questions.js を再生成）。暗記チェックの変換で、抜き出し問題は手作りダミーがある場合に限り複数部分でも選択式に変換する（自動ダミーは短い単語ばかりで形がそろわず練習にならなかったため）。手作りダミーが無い複数部分は従来通り入力形式のまま出す。
@@ -2348,7 +2349,7 @@ async function tempoTimeout() {
     : (q.choices[q.correct] != null ? q.choices[q.correct] : "");
   $("quiz-feedback").innerHTML = "<span class='bad'>⏰ 時間切れ</span>" +
     (correctText ? "　正解は「" + esc(correctText) + "」だよ。" : "") +
-    "<br><span class='muted'>少し置いて次の問題へ進むよ。</span>";
+    "<br><span class='muted'>解説を読んでから「次の問題」を押してね。</span>";
   const ex = $("quiz-explanation");
   setExpHtmlV221(ex, q, textbookLineV27(q));
   ex.hidden = !(q.explanation || (rubyOn && q.explanation_ruby) || textbookLineV27(q));
@@ -2360,7 +2361,10 @@ async function tempoTimeout() {
       "通信できなかったので、記録はこの端末に控えたよ。つながったら自動で送るね。";
   }
   $("quiz-submit-text").disabled = false;
-  setTimeout(() => { if (session && session.kind === "tempo") nextQuizItem(); }, 4000);
+  // v2.30: 時間切れ（不正解扱い）も自動で進まない。「次の問題」ボタンを出す。
+  const nq = $("quiz-next");
+  nq.hidden = false;
+  nq.textContent = session.idx + 1 >= session.items.length ? "結果を見る" : "次の問題";
 }
 function beginSession(kind, items, label, tempoSec) {
   stopTempoTimer();
@@ -2496,14 +2500,16 @@ async function answerCurrent(selectedIndex, selectedText) {
   const dkHide = $("quiz-dontknow-v221"); if (dkHide) dkHide.hidden = true;
   const isTempo = session.kind === "tempo";
   if (isTempo) stopTempoTimerKeepEl();
-  $("quiz-next").hidden = isTempo;
+  // v2.30: テンポ復習でも、間違えたときは自動で進まない（解説を読む時間を
+  // 確保するため、「次の問題」ボタンを押すまで待つ）。正解のときだけ自動で進む。
+  $("quiz-next").hidden = isTempo && isCorrect;
   $("quiz-next").textContent =
     session.idx + 1 >= session.items.length ? "結果を見る" : "次の問題";
   $("quiz-submit-text").disabled = false;
   session.lastAnswer = { myAnswer: selectedText || "", isCorrect: isCorrect,
     correctText: q.format === "fillin" ? q.answer_text : (q.choices[q.correct] != null ? q.choices[q.correct] : "") };
   const fbEl = $("quiz-feedback");
-  if (fbEl && fbEl.scrollIntoView) setTimeout(() => fbEl.scrollIntoView({ behavior: "smooth", block: "start" }), 50);
+  // v2.30: 回答後の自動スクロールはしない（本人の要望）
   const saved = await recordAnswer(q, selectedIndex, selectedText, isCorrect, q.reviewKey || null);
   if (!saved) {
     $("quiz-save-note").textContent =
@@ -2515,8 +2521,8 @@ async function answerCurrent(selectedIndex, selectedText) {
     session.laterKey = null;
     try { await deleteRow("later_questions", laterKey); } catch (e) {}
   }
-  if (isTempo) {
-    // パソコン版と同じく、少し置いて自動で次の問題へ進む
+  if (isTempo && isCorrect) {
+    // 正解のときだけ、少し置いて自動で次の問題へ進む
     setTimeout(() => { if (session && session.kind === "tempo") nextQuizItem(); }, 4000);
   }
 }
@@ -4398,7 +4404,7 @@ function renderRqItem() {
       if (rubyOn && q.explanation_ruby) expP.innerHTML = q.explanation_ruby; else expP.textContent = q.explanation || "";
       fb.appendChild(expP);
     }
-    if (fb.scrollIntoView) setTimeout(() => fb.scrollIntoView({ behavior: "smooth", block: "start" }), 50);
+    // v2.30: 回答後の自動スクロールはしない（本人の要望）
     const nb = document.createElement("button");
     nb.className = "primary";
     nb.style.width = "100%";
@@ -5324,7 +5330,7 @@ function renderMcQuestionPhoneV20() {
       if (st.pos < st.items.length) renderMcQuestionPhoneV20(); else finishMemoryCheckPhoneV20();
     });
     fb.appendChild(next);
-    if (fb.scrollIntoView) setTimeout(() => fb.scrollIntoView({ behavior: "smooth", block: "start" }), 50);
+    // v2.30: 回答後の自動スクロールはしない（本人の要望）
   };
   if (item.format === "choice") {
     (item.choices || []).forEach((c, i) => {
@@ -7052,7 +7058,7 @@ function serveKanjiV214() {
     nb.textContent = "次の漢字へ";
     nb.addEventListener("click", serveKanjiV214);
     fb.appendChild(nb);
-    if (fb.scrollIntoView) setTimeout(() => fb.scrollIntoView({ behavior: "smooth", block: "start" }), 50);
+    // v2.30: 回答後の自動スクロールはしない（本人の要望）
   });
   dkKanji.style.width = "100%"; dkKanji.style.marginTop = ".4em";
   body.appendChild(dkKanji);
@@ -7085,7 +7091,7 @@ function serveKanjiV214() {
     nb.textContent = "次の漢字へ";
     nb.addEventListener("click", serveKanjiV214);
     fb.appendChild(nb);
-    if (fb.scrollIntoView) setTimeout(() => fb.scrollIntoView({ behavior: "smooth", block: "start" }), 50);
+    // v2.30: 回答後の自動スクロールはしない（本人の要望）
   });
   body.appendChild(sb);
 }
@@ -7715,7 +7721,7 @@ function renderReadingQuestionV216() {
     next.textContent = st.pos + 1 < (entry.questions || []).length ? "次の問題" : "結果を見る";
     next.addEventListener("click", () => { st.pos++; renderReadingQuestionV216(); });
     fb.appendChild(next);
-    if (fb.scrollIntoView) setTimeout(() => fb.scrollIntoView({ behavior: "smooth", block: "start" }), 50);
+    // v2.30: 回答後の自動スクロールはしない（本人の要望）
   };
   item.choices.forEach((c, i) => {
     const b = document.createElement("button");
