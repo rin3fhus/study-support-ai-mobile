@@ -1023,6 +1023,12 @@
 <script>
 "use strict";
 /* ============================================================
+   学習サポートAI（スマホ版）v2.29（選択問題の正解位置の偏りを解消）
+   v2.28（全問題に出典表示＋国語の抜き出し問題に本文の場所）
+   v2.27（抜き出し問題の選択肢の形をそろえる）
+   v2.27: 複数部分の抜き出し問題15件に、答えと同じ形（部分の数と字数）の手作りダミー選択肢を付けた（data/report_questions.js を再生成）。暗記チェックの変換で、抜き出し問題は手作りダミーがある場合に限り複数部分でも選択式に変換する（自動ダミーは短い単語ばかりで形がそろわず練習にならなかったため）。手作りダミーが無い複数部分は従来通り入力形式のまま出す。
+   学習サポートAI（スマホ版）v2.26（理解ガイドのフリガナ）
+   v2.26: レポート理解ガイドの本文（はじめの文・問題文・答え・解説・覚えるポイント・教科書のどこか）にもフリガナ（*_ruby）を付けた（data/report_guides.js を再生成）。ガイド画面の表示側は v2.21 から *_ruby 対応済みのため、データの追加のみ。設定でフリガナを「つける」にしているとガイドにも表示される。
    学習サポートAI（スマホ版）v2.25（シード問題の解説書き直し第3弾）
    v2.25: シード問題2,200問の解説を、4部構成（①舞台 ②言葉の意味（読み方つき）③元の文の言い直し④答えと理由。選択式は選択肢ごとに判定と理由まで、○×は判定と正しい内容まで）に書き直した（data/seeds.js を再生成）。これでガイド62件・レポート問題651問・シード問題2,200問の解説書き直しが全て完了した。
    学習サポートAI（スマホ版）v2.24（レポート問題の解説書き直し第2弾＋手作りダミー選択肢）
@@ -2033,6 +2039,20 @@ function annotateQuestionV218(q, opts) {
     }
   }
   q.report_badge = badge;
+  // v2.28: 出典表示（どの文章・単元からの問題か）と本文の場所の手がかり。
+  // レポート問題データと問題文が一致するものにだけ付ける（全画面共通）。
+  if (q.source_title === undefined && q.subject && questionText) {
+    const sets = (window.SSAI_REPORT_QUESTIONS || []).filter((st) => st.subject === q.subject);
+    for (const st of sets) {
+      const hit = (st.questions || []).find((x) => x.question === questionText);
+      if (hit) {
+        if (hit.source_title) q.source_title = hit.source_title;
+        if (hit.textbook_hint) q.textbook_hint = hit.textbook_hint;
+        break;
+      }
+    }
+    if (q.source_title === undefined) q.source_title = null;
+  }
   return q;
 }
 function questionBadgesHtmlV218(q) {
@@ -2041,6 +2061,9 @@ function questionBadgesHtmlV218(q) {
   let html = "";
   if (q.report_badge) html += " <span class='badge badge-report-v218'>" + esc(q.report_badge) + "</span>";
   if (q.needs_textbook) html += " <span class='badge badge-textbook-v218'>" + esc(TEXTBOOK_BADGE_V218) + "</span>";
+  // v2.28: 出典と本文の場所の手がかりを必ず出す
+  if (q.source_title) html += "<br>出典：" + esc(q.source_title);
+  if (q.textbook_hint) html += "<br>本文のどこか：" + esc(q.textbook_hint);
   return html;
 }
 function questionBadgesElV218(q) {
@@ -4981,26 +5004,31 @@ function mcToChoiceV218(prepared, pool) {
      答えに「／」を含む場合も複数部分の目安として変換しない。 */
   const partCount = Array.isArray(prepared.answer_parts) ? prepared.answer_parts.length
     : Number(prepared.answer_parts || prepared.part_count || 1);
-  if (partCount >= 2 || ans.includes("／")) return prepared;
   /* v2.24: 手作りダミー選択肢（dummy_choices）があればそれを優先して
      使う（最大3個）。集まらなければ従来のプール選択にフォールバックする。 */
+  let handmade = [];
   if (Array.isArray(prepared.dummy_choices)) {
     const seenH = new Set([ans]);
-    const handmade = [];
     prepared.dummy_choices.forEach((t) => {
       const v = String(t || "").trim();
       if (!v || seenH.has(v)) return;
       seenH.add(v);
       handmade.push(v);
     });
-    if (handmade.length) {
-      const distractorsH = handmade.slice(0, 3);
-      const choicesH = shuffleArr([ans].concat(distractorsH));
-      return Object.assign({}, prepared, {
-        format: "choice", choices: choicesH, correct: choicesH.indexOf(ans), _converted_v218: true
-      });
-    }
   }
+  /* v2.27: 抜き出し問題（format === "extract"）に限り、答えと同じ形の
+     手作りダミーがあれば、複数部分でも選択式に変換する。手作りダミーが
+     無い複数部分は、従来通り変換せず元の形式のまま出す。 */
+  const isMulti = partCount >= 2 || ans.includes("／");
+  if (isMulti && !(prepared.format === "extract" && handmade.length)) return prepared;
+  if (handmade.length) {
+    const distractorsH = handmade.slice(0, 3);
+    const choicesH = shuffleArr([ans].concat(distractorsH));
+    return Object.assign({}, prepared, {
+      format: "choice", choices: choicesH, correct: choicesH.indexOf(ans), _converted_v218: true
+    });
+  }
+  if (isMulti) return prepared;
   /* v0.9.41相当: ダミーは優先順位つきで選ぶ。(1) 同じレポートセット内の
      答えを優先し、(2) その中では長さが正解に近いもの（目安: 正解の文字数
      の半分〜2倍を範囲内とし、範囲内を先に、文字数差が小さい順）を優先し、
