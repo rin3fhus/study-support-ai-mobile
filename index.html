@@ -412,7 +412,13 @@
 
   <!-- テーマ選択 -->
   <section id="view-themes" hidden>
-    <div class="panel">
+    <!-- v2.31: テーマ画面をタブ式にして、スクロールを減らす（パソコン版 v0.9.50 と同じ形） -->
+    <div class="seg" id="themes-tabs">
+      <button type="button" id="th-tab-study" class="selected">テーマから解く</button>
+      <button type="button" id="th-tab-report">レポートの問題</button>
+      <button type="button" id="th-tab-drill">ドリル</button>
+    </div>
+    <div class="panel" id="th-panel-study">
       <h2>問題を解く</h2>
       <p class="muted">科目とテーマを選んでね。「予習」で要点を読んでから問題を始めるのがおすすめだよ。1テーマ10問まで出るよ。</p>
       <label for="theme-subject">科目</label>
@@ -422,12 +428,12 @@
       <div id="theme-list"></div>
     </div>
     <!-- v2.12: レポートの問題への入り口（ホームのボタンと同じ動作） -->
-    <div class="panel">
+    <div class="panel" id="th-panel-report" hidden>
       <h2>レポートの問題</h2>
       <p class="muted">学校のレポートの実物の問題を、科目とレポート番号で選んで解けるよ。</p>
       <button class="primary" id="themes-goto-rq" style="width:100%">✏️ レポートの問題を解く</button>
     </div>
-    <div class="panel">
+    <div class="panel" id="th-panel-drill" hidden>
       <h2>ドリル</h2>
       <h3>⏱️ テンポ復習</h3>
       <p class="muted">今日の復習を、1問ごとの制限時間つきで次々と解くよ。時間切れは間違いとして記録されるよ（最大10問）。</p>
@@ -1023,7 +1029,8 @@
 <script>
 "use strict";
 /* ============================================================
-   学習サポートAI（スマホ版）v2.30（テンポ復習で間違えたら自動で進まない／回答後の自動スクロールを廃止）
+   学習サポートAI（スマホ版）v2.31（テーマ画面をタブ式にしてスクロールを減らす）
+   v2.30（テンポ復習で間違えたら自動で進まない／回答後の自動スクロールを廃止）
    v2.29（選択問題の正解位置の偏りを解消）
    v2.28（全問題に出典表示＋国語の抜き出し問題に本文の場所）
    v2.27（抜き出し問題の選択肢の形をそろえる）
@@ -4216,6 +4223,19 @@ $("note-save").addEventListener("click", saveNoteFromForm);
 $("note-cancel-edit").addEventListener("click", cancelNoteEdit);
 $("tc-subject").addEventListener("change", () => { fillTermSelects(); renderTermCards(); });
 $("tc-topic").addEventListener("change", renderTermCards);
+// v2.31: テーマ画面のタブ切り替え（選んだパネルだけを表示する）
+function selectThemesTabV231(which) {
+  $("th-tab-study").classList.toggle("selected", which === "study");
+  $("th-tab-report").classList.toggle("selected", which === "report");
+  $("th-tab-drill").classList.toggle("selected", which === "drill");
+  $("th-panel-study").hidden = which !== "study";
+  $("th-panel-report").hidden = which !== "report";
+  $("th-panel-drill").hidden = which !== "drill";
+}
+$("th-tab-study").addEventListener("click", () => selectThemesTabV231("study"));
+$("th-tab-report").addEventListener("click", () => selectThemesTabV231("report"));
+$("th-tab-drill").addEventListener("click", () => selectThemesTabV231("drill"));
+
 function selectTermsTab(which) {
   $("tc-tab-cards").classList.toggle("selected", which === "cards");
   $("tc-tab-quiz").classList.toggle("selected", which === "quiz");
@@ -6027,7 +6047,7 @@ const FEATURES_V210 = [
   { name: "問題を解く（テーマ一覧）", desc: "科目とテーマを選んで問題を解く", kw: "問題 テーマ 解く 科目 練習 色分け", view: "themes" },
   { name: "予習ガイド", desc: "テーマ一覧の「予習」から、要点を読んでから問題を始める", kw: "予習 ガイド 要点 読む テーマ", view: "themes" },
   { name: "テーマ確認テスト（確認3問）", desc: "テーマ一覧の各テーマにある「確認3問」ボタンから始める", kw: "確認 テスト 3問 テーマ 終わった", view: "themes" },
-  { name: "ドリル（形式ドリル・テンポ復習）", desc: "形式だけのドリルや、制限時間つきのテンポ復習", kw: "ドリル 形式 テンポ 復習 穴埋め 誤文訂正 抜き出し 記述 順序 ミックス", view: "themes" },
+  { name: "ドリル（形式ドリル・テンポ復習）", desc: "形式だけのドリルや、制限時間つきのテンポ復習", kw: "ドリル 形式 テンポ 復習 穴埋め 誤文訂正 抜き出し 記述 順序 ミックス", view: "themes", tab: "drill" },
   { name: "弱点ドリル", desc: "間違えた問題と正答率が低いテーマを自動で集めるドリル", kw: "弱点 ドリル 苦手 自動 集める", view: "weakdrill" },
   { name: "間違いノート", desc: "間違えた問題の一覧と、今日の間違い直し", kw: "間違い ノート 直し 復習 間違えた", view: "wrong" },
   { name: "用語カード", desc: "用語の意味をカードで見る・覚える", kw: "用語 カード 意味 覚える あいまい", view: "terms" },
@@ -6090,6 +6110,7 @@ function featureOpenV210(f) {
   else if (f.view === "exam") { renderExamHistory(); showView("exam"); }
   else if (f.view === "notes") { renderNotes(); showView("notes"); }
   else showView(f.view);
+  if (f.view === "themes" && f.tab === "drill") selectThemesTabV231("drill");
   if (f.tab === "quiz") selectTermsTab("quiz");
   if (f.tab === "pairs") { selectTermsTab("pairs"); renderPairs(); }
   if (f.target) {
